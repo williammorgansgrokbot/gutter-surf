@@ -1,0 +1,5 @@
+screenshots-review/
+art-src/preview_*.png
+art-src/sheet.png
+art-src/tiles.png
+__pycache__/

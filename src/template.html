@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#1c2c52">
+<title>Gutter Surf</title>
+<style>
+:root{--sl:max(47px,env(safe-area-inset-left));--sr:max(47px,env(safe-area-inset-right));--st:max(10px,env(safe-area-inset-top));--sb:max(12px,env(safe-area-inset-bottom));
+--brown:#3a1d08;--wood:#6b4a2e;--cream:#fff4cf;--gold:#ffd34d;--gold2:#f3b51c;--coral:#ff6a4d;--teal:#2fb8c0;
+--font:"Baloo 2","Fredoka","Avenir Next Rounded","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#1c2c52;font-family:var(--font);color:var(--brown);touch-action:none;overscroll-behavior:none}
+#app{position:fixed;inset:0}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0}
+#fx,#flash{position:absolute;inset:0;pointer-events:none}
+#flash{background:#eaf4ff;opacity:0}
+body[data-street=sun] #fx{background:radial-gradient(circle at 94% -8%,rgba(255,244,190,.78),rgba(255,230,150,.25) 28%,transparent 52%),linear-gradient(115deg,transparent 40%,rgba(255,250,210,.10) 46%,transparent 52%,rgba(255,250,210,.08) 60%,transparent 66%)}
+body[data-street=rain] #fx{background:radial-gradient(ellipse at 50% 40%,transparent 45%,rgba(20,34,56,.5) 100%)}
+body[data-street=night] #fx{background:radial-gradient(ellipse at 50% 45%,transparent 38%,rgba(6,10,30,.62) 100%)}
+.hud{position:absolute;pointer-events:none;opacity:0;transition:opacity .25s}
+body.playing .hud{opacity:1}
+.panel{background:linear-gradient(#fff8d8,#ffeeb0);border:3px solid var(--brown);border-radius:14px;box-shadow:0 3px 0 var(--wood),0 6px 12px rgba(0,0,0,.25)}
+#scorebox{left:var(--sl);top:var(--st);padding:4px 14px 6px;min-width:128px}
+#scorebox .lbl{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--wood);line-height:1}
+#score{font-size:34px;font-weight:800;line-height:1;margin-top:1px}
+#bestline{font-size:11px;font-weight:700;color:var(--wood)}
+#multrow{display:flex;align-items:center;gap:6px;margin-top:3px}
+#mult{font-weight:800;font-size:15px;background:#d9c9a0;border:2px solid var(--brown);border-radius:999px;padding:0 9px;line-height:20px;transition:transform .15s}
+#mult.hot{background:var(--coral);color:#fff;transform:scale(1.12)}
+#multbar{flex:1;height:7px;background:rgba(58,29,8,.18);border-radius:9px;overflow:hidden}#multfill{height:100%;width:0;background:var(--teal)}
+#lives{left:var(--sl);top:calc(var(--st) + 108px);display:flex;gap:6px}
+.log{width:24px;height:24px;border-radius:50%;border:3px solid var(--brown);background:radial-gradient(circle,#e9c97e 0 22%,#c98a4b 23% 48%,#e9c97e 49% 64%,#a8703a 65%);box-shadow:0 2px 0 var(--wood);transition:all .3s}
+.log.lost{opacity:.28;filter:grayscale(1);transform:scale(.8)}
+#prog{left:50%;top:var(--st);transform:translateX(-50%);width:min(34vw,300px);padding:3px 10px 6px;text-align:center}
+#streetName{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--wood);line-height:1.2}
+#progbar{position:relative;height:10px;background:rgba(58,29,8,.2);border-radius:9px;margin-top:2px}
+#progfill{height:100%;width:0;background:linear-gradient(90deg,var(--teal),#7fe0d8);border-radius:9px}
+#progdot{position:absolute;top:-4px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#9b6134;border:3px solid var(--brown)}
+#progflag{position:absolute;right:-6px;top:-9px;width:12px;height:12px;background:var(--coral);border:2px solid var(--brown);transform:rotate(45deg)}
+#topright{right:var(--sr);top:var(--st);display:flex;gap:10px;pointer-events:auto}
+.rbtn{pointer-events:auto;width:50px;height:50px;border-radius:50%;border:3px solid var(--brown);background:linear-gradient(#fff8d8,#ffe49a);box-shadow:0 3px 0 var(--wood);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.rbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--wood)}
+.rbtn svg{width:26px;height:26px}
+.muteBtn .off{display:none}body.muted .muteBtn .on{display:none}body.muted .muteBtn .off{display:block}
+.titleMute{position:absolute;right:var(--sr);top:var(--st);z-index:5}
+#gripwrap{left:50%;bottom:var(--sb);transform:translateX(-50%);width:min(22vw,190px);padding:2px 8px 4px;text-align:center}
+#gripwrap .lbl{font-size:10px;font-weight:800;letter-spacing:.14em;color:var(--wood);line-height:1.2}
+#gripbar{height:9px;background:rgba(58,29,8,.2);border-radius:9px;overflow:hidden}#gripfill{height:100%;background:linear-gradient(90deg,#ff8a4a,var(--gold));width:100%}
+#gripwrap.low #gripfill{background:var(--coral)}
+#pops{position:absolute;left:0;right:0;top:27%;height:0;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}
+.pop{font-size:26px;font-weight:800;color:var(--gold);-webkit-text-stroke:6px var(--brown);paint-order:stroke fill;text-shadow:0 3px 0 var(--brown);animation:rise 1.2s ease-out forwards;white-space:nowrap}
+.pop.good{color:#8ff0e6}.pop.bad{color:#ff9a86}.pop.big{font-size:40px;color:#fff3a0}.pop.hint{font-size:17px;color:var(--cream);-webkit-text-stroke:5px var(--brown)}
+@keyframes rise{0%{transform:translateY(14px) scale(.6);opacity:0}15%{transform:translateY(0) scale(1.1);opacity:1}30%{transform:scale(1)}80%{opacity:1}100%{transform:translateY(-38px);opacity:0}}
+#touch{position:absolute;inset:0;display:none;pointer-events:none;z-index:3}
+body.touch.playing #touch{display:block;pointer-events:auto}
+.tb{position:absolute;bottom:var(--sb);height:92px;border-radius:26px;border:4px solid var(--brown);background:linear-gradient(rgba(255,248,216,.78),rgba(255,228,150,.72));box-shadow:0 4px 0 rgba(107,74,46,.8);display:flex;align-items:center;justify-content:center;touch-action:none}
+.tb svg{width:48px;height:48px;pointer-events:none}.tb.on{background:linear-gradient(#ffe066,#f3b51c);transform:translateY(3px);box-shadow:0 1px 0 var(--wood)}
+#bL{left:var(--sl);width:112px}#bR{left:calc(var(--sl) + 124px);width:112px}
+#bG{right:var(--sr);width:128px;height:112px;border-radius:50%;flex-direction:column;font-weight:800;font-size:16px;letter-spacing:.08em;background:linear-gradient(rgba(255,214,200,.82),rgba(255,138,100,.78))}
+#bG.on{background:linear-gradient(#ff9a7a,var(--coral))}#bG svg{width:42px;height:42px}
+.screen{position:absolute;inset:0;display:none;z-index:6}
+.screen.on{display:flex}
+#title{align-items:center;padding:var(--st) var(--sr) var(--sb) var(--sl);background:linear-gradient(90deg,rgba(18,34,58,.82) 0,rgba(18,34,58,.66) 54%,rgba(18,34,58,0) 78%)}
+#tcol{width:min(60%,520px);display:flex;flex-direction:column;gap:7px}
+#logo{font-size:clamp(38px,11.5vh,58px);font-weight:800;line-height:.9;color:var(--cream);-webkit-text-stroke:9px var(--brown);paint-order:stroke fill;text-shadow:0 5px 0 var(--brown);transform:rotate(-2deg);letter-spacing:.01em}
+#logo span{color:var(--gold);display:block;margin-left:34px}
+#starring{font-size:13px;font-weight:700;color:#cfe9f0;letter-spacing:.04em}
+#cards{display:flex;gap:9px;margin-top:2px}
+.card{flex:1;min-width:0;font-family:inherit;color:var(--brown);cursor:pointer;background:linear-gradient(#fff8d8,#ffeeb0);border:3px solid var(--brown);border-radius:14px;box-shadow:0 3px 0 var(--wood);padding:6px 6px 5px;text-align:center;transition:transform .12s}
+.card .ci svg{width:34px;height:34px}.card .cn{font-size:14px;font-weight:800;line-height:1.05}.card .cs{font-size:10.5px;font-weight:600;color:var(--wood);line-height:1.1;min-height:23px}.card .cb{font-size:11px;font-weight:800;color:#a8661a}
+.card.sel{border-color:var(--gold2);background:linear-gradient(#ffffe0,#ffe88a);transform:translateY(-4px);box-shadow:0 0 0 3px var(--brown),0 6px 0 var(--wood),0 0 18px rgba(255,211,77,.8)}
+.btn{font-family:inherit;font-size:24px;font-weight:800;color:var(--brown);background:linear-gradient(#ffe066,var(--gold2));border:4px solid var(--brown);border-radius:999px;padding:6px 34px 8px;box-shadow:0 5px 0 var(--wood);cursor:pointer;letter-spacing:.04em}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--wood)}
+.btn.alt{background:linear-gradient(#fff8d8,#ffe49a);font-size:19px;padding:5px 24px 6px}
+#trow{display:flex;align-items:center;gap:12px;margin-top:3px}
+#perks{font-size:11.5px;font-weight:700;color:#d6ecf2;line-height:1.25}
+.modal{margin:auto;padding:14px 26px 16px;text-align:center;min-width:300px;max-width:520px}
+.modal h2{margin:0;font-size:36px;font-weight:800;line-height:1}
+#ovTitle.win{color:#2a8f46}
+#ovScore{font-size:52px;font-weight:800;line-height:1.05}
+#ovBest{font-size:14px;font-weight:700;color:var(--wood)}
+#ovNew{display:none;background:var(--coral);color:#fff;border:3px solid var(--brown);border-radius:999px;font-weight:800;font-size:14px;padding:0 12px;margin:3px auto;width:max-content;animation:pulse .8s infinite alternate}
+@keyframes pulse{to{transform:scale(1.12)}}
+#ovStats{display:flex;justify-content:center;gap:14px;margin:6px 0 10px;font-size:13px;font-weight:700;color:var(--wood)}#ovStats b{font-size:20px;color:var(--brown);margin-right:3px}
+.row{display:flex;gap:12px;justify-content:center}
+#over,#pause{background:rgba(18,34,58,.5)}
+#pause ul{list-style:none;margin:8px 0 12px;padding:0;text-align:left;font-size:14px;font-weight:600;line-height:1.5}#pause li b{display:inline-block;min-width:96px;color:var(--wood)}
+#rotate{position:absolute;inset:0;z-index:20;background:#1c2c52;display:none;align-items:center;justify-content:center;flex-direction:column;color:var(--cream);font-size:24px;font-weight:800;text-align:center;gap:10px}
+#rotate.on{display:flex}#rotate svg{width:90px;height:90px;animation:rot 1.8s ease-in-out infinite}@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+#loading{position:absolute;inset:0;z-index:30;background:#1c2c52;display:none;align-items:center;justify-content:center;color:var(--cream);font-size:22px;font-weight:800}
+#loading.on{display:flex}
+#msgfail{display:none;position:absolute;z-index:40;left:20px;right:20px;top:30%;text-align:center;color:#fff;font-size:18px;font-weight:700}
+@media (max-height:340px){#logo{font-size:36px}.card .cs{display:none}}
+</style></head>
+<body data-street="sun" class="titled">
+<div id="app">
+<canvas id="c"></canvas><div id="fx"></div><div id="flash"></div>
+<div id="hud">
+ <div id="scorebox" class="hud panel"><div class="lbl">SCORE</div><div id="score">0</div><div id="bestline">Best <span id="best">0</span></div>
+  <div id="multrow"><div id="mult">×1</div><div id="multbar"><div id="multfill"></div></div></div></div>
+ <div id="lives" class="hud"><div class="log"></div><div class="log"></div><div class="log"></div></div>
+ <div id="prog" class="hud panel"><div id="streetName">Sunny Lane</div><div id="progbar"><div id="progfill"></div><div id="progdot"></div><div id="progflag"></div></div></div>
+ <div id="topright" class="hud">
+  <button class="rbtn muteBtn" aria-label="Mute"><svg class="on" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#3a1d08"/><path d="M21 11q4 5 0 10M24 8q7 8 0 16" stroke="#3a1d08" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg><svg class="off" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#3a1d08"/><path d="M21 12l8 8M29 12l-8 8" stroke="#ff6a4d" stroke-width="3" stroke-linecap="round"/></svg></button>
+  <button class="rbtn" id="btnPause" aria-label="Pause"><svg viewBox="0 0 32 32"><rect x="8" y="6" width="6" height="20" rx="2" fill="#3a1d08"/><rect x="18" y="6" width="6" height="20" rx="2" fill="#3a1d08"/></svg></button>
+ </div>
+ <div id="gripwrap" class="hud panel"><div class="lbl">CURB GRIP</div><div id="gripbar"><div id="gripfill"></div></div></div>
+ <div id="pops"></div>
+</div>
+<div id="touch">
+ <div class="tb" id="bL"><svg viewBox="0 0 48 48"><path d="M30 8L14 24l16 16" stroke="#3a1d08" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <div class="tb" id="bR"><svg viewBox="0 0 48 48"><path d="M18 8l16 16-16 16" stroke="#3a1d08" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <div class="tb" id="bG"><svg viewBox="0 0 48 48"><path d="M10 40V22h28v18zM14 22V12M22 22V8M30 22V10M38 22V14" stroke="#3a1d08" stroke-width="5" fill="#fff4cf" stroke-linecap="round" stroke-linejoin="round"/></svg>GRAB</div>
+</div>
+<div id="title" class="screen on">
+ <button class="rbtn muteBtn titleMute" aria-label="Mute"><svg class="on" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#3a1d08"/><path d="M21 11q4 5 0 10M24 8q7 8 0 16" stroke="#3a1d08" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg><svg class="off" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#3a1d08"/><path d="M21 12l8 8M29 12l-8 8" stroke="#ff6a4d" stroke-width="3" stroke-linecap="round"/></svg></button>
+ <div id="tcol"><div id="logo">GUTTER<span>SURF</span></div><div id="starring"></div><div id="cards"></div>
+  <div id="trow"><button class="btn" id="btnPlay">SURF!</button><div id="perks">3 streets · style combos · curb grabs<br>plays offline · saves your best</div></div></div>
+</div>
+<div id="over" class="screen"><div class="modal panel"><h2 id="ovTitle">Wipeout!</h2><div id="ovScore">0</div><div id="ovNew">NEW BEST!</div><div id="ovBest"></div><div id="ovStats"></div>
+ <div class="row"><button class="btn" id="btnAgain">Again!</button><button class="btn alt" id="btnStreets">Streets</button></div></div></div>
+<div id="pause" class="screen"><div class="modal panel"><h2>Paused</h2>
+ <ul><li><b>Carve</b>◀ ▶ buttons · ← → / A D · stick or d-pad</li><li><b>Curb grab</b>GRAB · Space / Shift · A or RB</li><li><b>Pause / mute</b>P or Esc · M</li></ul>
+ <div class="row"><button class="btn" id="btnResume">Resume</button><button class="btn alt" id="btnQuit">Streets</button></div></div></div>
+<div id="rotate"><svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="46" rx="5" fill="none" stroke="#fff4cf" stroke-width="4"/><circle cx="32" cy="45" r="2.5" fill="#fff4cf"/></svg>Turn your phone sideways</div>
+<div id="loading" class="on">Filling the gutter…</div><div id="msgfail">Sorry — this device can't run WebGL, which Gutter Surf needs.</div>
+</div>
+<script>/*THREE*/</script>
+<script>/*ASSETS*/</script>
+<script>/*GAME*/</script>
+</body></html>
