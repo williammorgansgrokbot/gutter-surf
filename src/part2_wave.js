@@ -1,21 +1,10 @@
 // ================= wave-face world: streets, the gutter wave, curb cliff, miniature props =================
-const HS = 0.92;                // hero scale: still miniature next to the curb, but the hero on screen
+const HS = 1.12;                // hero scale: still miniature next to the curb, but the hero on screen
 const ZT = 2.5;                 // trough distance in front of the crest line (z)
-const CURB_Z = -3.2, CURB_H = 9.4, GUT_Z = 4.7;
+const CURB_Z = -3.2, CURB_H = 7.0, GUT_Z = 4.7;
 const NX = 150, X_BACK = 46, X_FWD = 70;     // wave mesh columns + span around the camera focus
-const STREETS = [
-  { id: 'sun', name: 'Sunny Lane', sub: 'Sun after rain', H: 4.1, W: [7.6, 9.4], len: 820, drains: [190, 390, 560, 720], seed: 11,
-    deep: 0x0a5a8a, mid: 0x19b4d8, light: 0x9ff6ff, foam: 0xffffff, fog: 0xbfe6ff, fogR: [40, 150], amb: 0xfff0d8, ambI: 0.95, sunC: 0xfff0c0, sunI: 1.25, rimC: 0xfff2b0,
-    curbC: 0xf2ecdc, paint: 0xffd23a, asph: 0xffffff, rain: 0, night: 0, themeIdx: 0 },
-  { id: 'rain', name: 'Downpour Ave', sub: 'Storm surge, bigger and faster', H: 4.5, W: [8.4, 10.4], len: 860, drains: [150, 300, 470, 610, 760], seed: 23,
-    deep: 0x153e5c, mid: 0x2f8aa8, light: 0xb8eef8, foam: 0xf4fbff, fog: 0x8ea6c6, fogR: [30, 115], amb: 0xc0d4f0, ambI: 0.9, sunC: 0xdce8ff, sunI: 0.7, rimC: 0x9fe8ff,
-    curbC: 0xbfc4cc, paint: 0xd8b030, asph: 0xb8c0d8, rain: 1, night: 0, themeIdx: 1 },
-  { id: 'night', name: 'Lamplight Row', sub: 'Night swell under the streetlights', H: 4.3, W: [8.0, 9.9], len: 840, drains: [170, 340, 500, 650, 780], seed: 37,
-    deep: 0x0c1a5a, mid: 0x2456c8, light: 0x7ae0ff, foam: 0xe8f0ff, fog: 0x4a2f7a, fogR: [28, 110], amb: 0x7a7ad8, ambI: 0.85, sunC: 0xb0c0ff, sunI: 0.6, rimC: 0xff7ae0,
-    curbC: 0x9a9ac8, paint: 0xd0a0ff, asph: 0x7078b0, rain: 0, night: 1, themeIdx: 2 },
-];
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const World = { group: null, items: [], S: null, idx: -1, disposables: [], curlX: 0, waveV: 8, wave: null, lip: null, drains: [], checks: [], finishX: 0, deco: [], swirls: [], flies: null, rainSys: null, lamps: [] };
+const World = { layers: [], spinners: [], cable: null, neon: null, cloudMesh: null, group: null, items: [], S: null, idx: -1, disposables: [], curlX: 0, waveV: 8, wave: null, lip: null, drains: [], checks: [], finishX: 0, deco: [], swirls: [], flies: null, rainSys: null, lamps: [] };
 
 // wave shape at world x: height h, curl c (0 open .. 1 throwing barrel), broken br (whitewater), drain suction d
 function waveAt(x) {
@@ -176,12 +165,24 @@ function curbTexture(S, seed) {
     gm.addColorStop(0, `rgba(${70 + rnd() * 40 | 0},${130 + rnd() * 50 | 0},50,0.75)`); gm.addColorStop(0.7, 'rgba(60,120,50,0.35)'); gm.addColorStop(1, 'rgba(60,120,50,0)'); x.fillStyle = gm; x.beginPath(); x.ellipse(px, py, r * 1.6, r, 0, 0, 7); x.fill();
     x.fillStyle = 'rgba(170,220,90,0.6)'; for (let k = 0; k < 6; k++) { x.beginPath(); x.arc(px + (rnd() - 0.5) * r * 2, py + (rnd() - 0.5) * r, 1.5 + rnd() * 2.5, 0, 7); x.fill(); }
   }
+  // city-specific curb faces
+  const pat = S.curbPat || 'plain';
+  if (pat === 'mosaic') {   // wavy black/white boardwalk mosaic across the face
+    x.fillStyle = 'rgba(250,248,240,0.9)'; x.fillRect(0, 70, W, H * 0.55);
+    x.fillStyle = 'rgba(20,20,24,0.92)';
+    for (let b = 0; b < 4; b++) { const y0 = 84 + b * 56; x.beginPath(); for (let px = 0; px <= W; px += 8) x.lineTo(px, y0 + Math.sin(px / W * Math.PI * 8) * 14); for (let px = W; px >= 0; px -= 8) x.lineTo(px, y0 + 24 + Math.sin(px / W * Math.PI * 8) * 14); x.fill(); }
+    x.strokeStyle = 'rgba(120,110,100,0.25)'; x.lineWidth = 1; for (let px = 0; px < W; px += 7) { x.beginPath(); x.moveTo(px, 70); x.lineTo(px, 70 + H * 0.55); x.stroke(); } for (let py = 70; py < 70 + H * 0.55; py += 7) { x.beginPath(); x.moveTo(0, py); x.lineTo(W, py); x.stroke(); }
+  } else if (pat === 'sandstone') {   // warm sandstone courses
+    for (let py = 70; py < H; py += 46) { x.fillStyle = 'rgba(120,80,30,0.25)'; x.fillRect(0, py, W, 3); x.fillStyle = 'rgba(255,240,200,0.25)'; x.fillRect(0, py + 3, W, 2); for (let px = (py / 46 % 2) * 64; px < W; px += 128) { x.fillStyle = 'rgba(120,80,30,0.2)'; x.fillRect(px, py, 3, 46); } }
+    for (let i = 0; i < 30; i++) { x.fillStyle = `rgba(${180 + rnd() * 50 | 0},${110 + rnd() * 40 | 0},60,0.12)`; x.beginPath(); x.ellipse(rnd() * W, 70 + rnd() * (H - 70), 40 + rnd() * 80, 8 + rnd() * 14, 0, 0, 7); x.fill(); }
+  }
   // painted curb stripe along the top, chipped + scuffed
-  const pc = new THREE.Color(S.paint); x.fillStyle = hex(pc, 0.95); x.fillRect(0, 6, W, 62);
+  const pc = new THREE.Color(S.paint), stripeH = pat === 'redcurb' ? 104 : 62; x.fillStyle = hex(pc, 0.95); x.fillRect(0, 6, W, stripeH);
+  if (pat === 'hazard') { x.fillStyle = 'rgba(20,16,30,0.9)'; for (let px = -80; px < W; px += 56) { x.beginPath(); x.moveTo(px, 68); x.lineTo(px + 28, 68); x.lineTo(px + 90, 6); x.lineTo(px + 62, 6); x.fill(); } }
   x.fillStyle = hex(pc.clone().multiplyScalar(1.15), 0.5); x.fillRect(0, 8, W, 10);
-  for (let i = 0; i < 60; i++) { x.fillStyle = hex(base.clone().multiplyScalar(0.92 + rnd() * 0.1), 1); x.beginPath(); const px = rnd() * W, py = 6 + rnd() * 62; for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28, r = (3 + rnd() * 12) * (k % 2 ? 0.6 : 1); x.lineTo(px + Math.cos(a) * r * 1.6, py + Math.sin(a) * r); } x.fill(); }
+  for (let i = 0; i < 60; i++) { x.fillStyle = hex(base.clone().multiplyScalar(0.92 + rnd() * 0.1), 1); x.beginPath(); const px = rnd() * W, py = 6 + rnd() * stripeH; for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28, r = (3 + rnd() * 12) * (k % 2 ? 0.6 : 1); x.lineTo(px + Math.cos(a) * r * 1.6, py + Math.sin(a) * r); } x.fill(); }
   for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(60,40,30,0.18)'; x.fillRect(rnd() * W, 6 + rnd() * 62, 10 + rnd() * 40, 1.5); }
-  x.fillStyle = 'rgba(30,26,40,0.35)'; x.fillRect(0, 68, W, 4);
+  x.fillStyle = 'rgba(30,26,40,0.35)'; x.fillRect(0, 6 + stripeH, W, 4);
   const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; World.disposables.push(t); return t;
 }
 
@@ -208,12 +209,8 @@ function buildWorld(scene, idx) {
   const lipC = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, LEN, 14, 1), toon(S.paint, null, 0.8)); lipC.rotation.z = Math.PI / 2; lipC.position.set(XC, CURB_H - 1.1, CURB_Z - 0.62); g.add(lipC); World.disposables.push(lipC.geometry);
   // sidewalk slab + giant world above the curb
   const walk = new THREE.Mesh(new THREE.PlaneGeometry(LEN, 40), toon(0xffffff, tileTex('paver', LEN / 8, 40 / 8), 0.2)); walk.rotation.x = -Math.PI / 2; walk.position.set(XC, CURB_H - 0.4, CURB_Z - 22); g.add(walk); World.disposables.push(walk.geometry);
-  const giants = [['hydrant', 14, 26], ['mailbox', 13, 32], ['trash', 12, 20], ['bush', 30, 22], ['fence', 40, 26]];
-  for (let x = -40; x < S.len + 160; x += 30 + rnd() * 40) {
-    const [n, w, hh] = giants[(rnd() * giants.length) | 0], m = plane(spriteMat(n, S.night ? 0x9a9ad8 : 0xffffff), w, hh, x, CURB_H - 0.5, CURB_Z - 8 - rnd() * 6); g.add(m);
-  }
-  for (let x = -80; x < S.len + 200; x += 40 + rnd() * 30) { const tn = ['tree1', 'tree2', 'tree3'][(rnd() * 3) | 0]; g.add(plane(spriteMat(tn, S.night ? 0x7070b8 : 0xffffff), 70, 90, x, CURB_H - 1, -70 - rnd() * 20)); }
-  for (let x = -100; x < S.len + 240; x += 90 + rnd() * 50) { const hn = ['houseA', 'houseB', 'houseC', 'houseD'][(rnd() * 4) | 0]; g.add(plane(spriteMat(hn, S.night ? 0x6a6ab0 : 0xe8f0ff), 150, 130, x, CURB_H - 2, -150)); }
+  buildCity(g, S, idx, rnd);   // layered parallax city above the curb
+  const skyEl = document.getElementById('sky'); if (skyEl) skyEl.style.background = SKY_CSS[S.id];
   // street in the foreground: gutter pan + giant-pebble asphalt
   const pan = new THREE.Mesh(new THREE.PlaneGeometry(LEN, 2.4), toon(S.curbC, tileTex('concrete', LEN / 4, 1), 0.2)); pan.rotation.x = -Math.PI / 2; pan.position.set(XC, -0.03, GUT_Z + 1.0); g.add(pan); World.disposables.push(pan.geometry);
   const lipEdge = new THREE.Mesh(new THREE.BoxGeometry(LEN, 0.22, 0.25), toon(0x6a6a72, null, 0.4)); lipEdge.position.set(XC, 0.05, GUT_Z + 2.2); g.add(lipEdge); World.disposables.push(lipEdge.geometry);
@@ -258,7 +255,7 @@ function buildWorld(scene, idx) {
     } else {   // litter: textured card with a darker offset back layer (reads as thickness) that tumbles + tilts on the face
       sp = new THREE.Group(); const pg = new THREE.PlaneGeometry(w, hh); World.disposables.push(pg);
       const front = new THREE.Mesh(pg, spriteMat(texName, tint)); sp.add(front);
-      for (let k = 1; k <= 3; k++) { const b = new THREE.Mesh(pg, spriteMat(texName, new THREE.Color(tint).multiplyScalar(0.5 - k * 0.08).getHex())); b.position.z = -0.035 * k; sp.add(b); }
+      { const b = new THREE.Mesh(pg, spriteMat(texName, new THREE.Color(tint).multiplyScalar(0.4).getHex())); b.position.z = -0.07; b.scale.setScalar(1.03); sp.add(b); }
       const sh = new THREE.Mesh(new THREE.CircleGeometry(w * 0.42, 16), new THREE.MeshBasicMaterial({ color: 0x002030, transparent: true, opacity: 0.25, depthWrite: false })); sh.position.set(0, -hh * 0.42, -0.12); sh.rotation.x = -1.2; sh.scale.y = 0.45; sp.add(sh); World.disposables.push(sh.geometry, sh.material);
     }
     sp.renderOrder = 4; g.add(sp);
@@ -268,10 +265,9 @@ function buildWorld(scene, idx) {
   }
   // night streetlights (giant poles beyond the curb) + fireflies; rain streaks
   if (S.night) {
-    for (let x = 30; x < S.len + 100; x += 120) { g.add(plane(spriteMat('lamp', 0xffffff), 10, 60, x, CURB_H - 1, CURB_Z - 14)); const gl = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), addMat('glow', 0xffd890, 0.65)); gl.position.set(x, CURB_H + 52, CURB_Z - 13); g.add(gl); World.disposables.push(gl.geometry); }
     const n = 50, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = (rnd() - 0.5) * 70; pos[i * 3 + 1] = 2 + rnd() * 12; pos[i * 3 + 2] = -2 - rnd() * 8; }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const pm = new THREE.PointsMaterial({ map: TEX.glow, color: 0xd8ff8a, size: 2.2, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); World.disposables.push(geo, pm);
+    const pm = new THREE.PointsMaterial({ map: TEX.glow, color: 0xff9ad8, size: 2.2, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); World.disposables.push(geo, pm);
     World.flies = new THREE.Points(geo, pm); World.flies.frustumCulled = false; g.add(World.flies);
   } else World.flies = null;
   if (S.rain) {

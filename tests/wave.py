@@ -20,7 +20,7 @@ def touches(cdp, typ, pts):
 def s2(pg, tag, R):
     touch = tag == 'm'; W, H = pg.viewport_size['width'], pg.viewport_size['height']
     cdp = pg.context.new_cdp_session(pg) if touch else None
-    pg.evaluate("localStorage.removeItem('gs_hiw')")
+    pg.evaluate("localStorage.removeItem('gs_hic')")
     pg.wait_for_timeout(2500); pg.screenshot(path=OUT + tag + '_01_title.png')
     pg.evaluate("G.attractT=10"); pg.wait_for_timeout(900); pg.screenshot(path=OUT + tag + '_02_title_hiscores.png')
     R['attractB'] = pg.evaluate("document.body.classList.contains('attractB')")
@@ -103,7 +103,7 @@ def s2(pg, tag, R):
             for k in 'BIL': pg.keyboard.press('Key' + k)
             R['ini'] = pg.evaluate("G.res.ini.join('')"); pg.keyboard.press('Enter')
         pg.wait_for_timeout(700)
-    R['table'] = pg.evaluate("({ph:G.res.phase,top:__gs.hiscores[G.street].map(r=>r.n+':'+r.s).join(' '),saved:!!localStorage.gs_hiw})")
+    R['table'] = pg.evaluate("({ph:G.res.phase,top:__gs.hiscores[G.street].map(r=>r.n+':'+r.s).join(' '),saved:!!localStorage.gs_hic})")
     pg.screenshot(path=OUT + tag + '_13_highscore_table.png')
     if touch: pg.locator('#btnAgain').tap()
     else: pg.keyboard.press('Enter')

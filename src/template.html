@@ -13,16 +13,15 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#120a2a;font-family:var(--hud);color:var(--ink);touch-action:none;overscroll-behavior:none}
 #app{position:fixed;inset:0;overflow:hidden}
 #sky{position:absolute;inset:0;transition:background 1s}
-body[data-street=sun] #sky{background:linear-gradient(#1f6cff 0%,#3fa8ff 30%,#8fd8ff 62%,#bfe6ff 78%)}
-body[data-street=rain] #sky{background:linear-gradient(#2a3452 0%,#4a5c84 40%,#7a90b4 66%,#8ea6c6 78%)}
-body[data-street=night] #sky{background:linear-gradient(#07062a 0%,#1d0f52 35%,#4a2f7a 70%,#4a2f7a 80%)}
+#sky{background:linear-gradient(#1f6cff,#bfe6ff)}
 canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;outline:0}
 #fx,#flash,#scan{position:absolute;inset:0;pointer-events:none}
 #scan{background:repeating-linear-gradient(0deg,rgba(0,0,0,.07) 0 1px,transparent 1px 3px);mix-blend-mode:multiply;opacity:.7}
 #flash{opacity:0;background:#fff}
-body[data-street=sun] #fx{background:radial-gradient(circle at 88% 4%,rgba(255,250,200,.85),rgba(255,220,120,.35) 16%,transparent 40%),radial-gradient(ellipse at 50% 120%,transparent 55%,rgba(40,0,80,.35) 100%)}
-body[data-street=rain] #fx{background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(10,20,50,.55) 100%)}
-body[data-street=night] #fx{background:radial-gradient(ellipse at 50% 45%,transparent 38%,rgba(10,0,40,.6) 100%)}
+body[data-street=honolulu] #fx{background:radial-gradient(ellipse at 50% 30%,rgba(255,170,90,.25),transparent 50%),radial-gradient(ellipse at 50% 120%,transparent 55%,rgba(60,0,80,.35) 100%)}
+body[data-street=sydney] #fx,body[data-street=rio] #fx{background:radial-gradient(circle at 88% 4%,rgba(255,250,220,.6),transparent 30%),radial-gradient(ellipse at 50% 120%,transparent 60%,rgba(0,30,80,.25) 100%)}
+body[data-street=la] #fx{background:radial-gradient(circle at 80% 10%,rgba(255,230,160,.5),transparent 35%),radial-gradient(ellipse at 50% 120%,transparent 55%,rgba(80,30,0,.25) 100%)}
+body[data-street=tokyo] #fx{background:radial-gradient(ellipse at 50% 45%,transparent 38%,rgba(10,0,40,.6) 100%)}
 /* ---- chrome arcade text ---- */
 .chrome{position:relative;display:inline-block;font-family:var(--disp);line-height:1;white-space:nowrap;color:var(--sc,#24102a);-webkit-text-stroke:var(--sw,10px) var(--sc,#24102a);
  text-shadow:0 2px 0 var(--sc,#24102a),0 4px 0 var(--sc,#24102a),0 6px 0 var(--sc,#24102a),0 8px 0 var(--sc,#24102a),0 12px 16px rgba(0,0,0,.45)}
@@ -112,8 +111,8 @@ body.touch.playing #touch{display:block;pointer-events:auto}
 #starring{font-family:var(--hud);font-size:12px;color:#fff;letter-spacing:.12em;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;margin-top:4px}
 #press{position:absolute;bottom:calc(var(--sb) + 64px);left:0;right:0;text-align:center;font-family:var(--hud);font-size:clamp(22px,7vh,32px);color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;text-shadow:0 0 14px var(--hot);animation:blink 1s steps(2) infinite;pointer-events:none}
 #streetsel{position:absolute;bottom:var(--sb);left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center}
-.chip{font-family:var(--hud);font-size:13px;color:#fff;cursor:pointer;background:linear-gradient(rgba(60,20,140,.85),rgba(24,8,60,.85));border:3px solid rgba(255,255,255,.6);box-shadow:0 0 0 3px var(--ink);border-radius:12px;padding:5px 10px 4px;display:flex;align-items:center;gap:6px;min-height:48px}
-.chip svg{width:26px;height:26px}.chip .b{display:block;font-size:10px;color:#ffe07a}
+.chip{font-family:var(--hud);font-size:11px;white-space:nowrap;color:#fff;cursor:pointer;background:linear-gradient(rgba(60,20,140,.85),rgba(24,8,60,.85));border:3px solid rgba(255,255,255,.6);box-shadow:0 0 0 3px var(--ink);border-radius:12px;padding:4px 7px 3px;display:flex;align-items:center;gap:5px;min-height:50px;text-align:left}
+.chip svg{width:24px;height:24px;flex:none}.chip .b{display:block;font-size:9px;color:#ffe07a}.chip .st{display:block;font-size:8px;letter-spacing:.1em;color:#9ff0ff}
 .chip.sel{border-color:#fff;background:linear-gradient(#ff5a9a,#9a0a4a);box-shadow:0 0 0 3px var(--ink),0 0 16px rgba(255,80,160,.9);transform:translateY(-3px)}
 .arrowBtn{width:48px;height:48px;border-radius:50%;font-family:var(--hud);font-size:20px;color:#fff;border:3px solid #fff;background:linear-gradient(#5a2ad0,#2a0e70);box-shadow:0 0 0 3px var(--ink);cursor:pointer;padding:0}
 #freeplay{position:absolute;left:var(--sl);top:calc(var(--st) + 4px);text-shadow:0 2px 0 #24102a,0 0 6px #24102a;font-family:var(--pix);font-size:10px;color:#ffe07a;line-height:1.6;pointer-events:none}
@@ -156,13 +155,13 @@ body.attractB #hiPanel{display:block}body.attractB #logoWrap,body.attractB #star
 @media (max-height:440px){#tally{display:grid;grid-template-columns:1fr 1fr;column-gap:30px;font-size:10px;min-width:0;max-width:760px}#tally .row{gap:10px}#resPanel{padding-top:4px}#resTitle{font-size:clamp(28px,9vh,44px)}}
 button{touch-action:manipulation}
 </style></head>
-<body data-street="sun" class="titled">
+<body data-street="honolulu" class="titled">
 <div id="app">
 <div id="sky"></div><canvas id="c"></canvas><div id="fx"></div><div id="scan"></div><div id="flash"></div>
 <div id="hud">
  <div id="scorebox" class="hud box"><div class="lbl">SCORE</div><div id="score">0</div><div id="hirow">HI <span id="best">0</span></div><div id="multbar"><div id="multfill"></div></div><div id="mult">×2</div></div>
  <div id="lives" class="hud"><div class="log"></div><div class="log"></div><div class="log"></div></div>
- <div id="timebox" class="hud box"><div class="lbl" id="streetName">SUNNY LANE</div><div id="time">40</div><div id="progbar"><div id="progfill"></div><div class="cp" style="left:25%"></div><div class="cp" style="left:50%"></div><div class="cp" style="left:75%"></div><div id="progdot"></div></div></div>
+ <div id="timebox" class="hud box"><div class="lbl" id="streetName">HONOLULU</div><div id="time">40</div><div id="progbar"><div id="progfill"></div><div class="cp" style="left:25%"></div><div class="cp" style="left:50%"></div><div class="cp" style="left:75%"></div><div id="progdot"></div></div></div>
  <div id="topright" class="hud">
   <button class="rbtn muteBtn" aria-label="Mute"><svg class="on" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#fff"/><path d="M21 11q4 5 0 10M24 8q7 8 0 16" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg><svg class="off" viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#fff"/><path d="M21 12l8 8M29 12l-8 8" stroke="#ff4a6a" stroke-width="3" stroke-linecap="round"/></svg></button>
   <button class="rbtn" id="btnPause" aria-label="Pause"><svg viewBox="0 0 32 32"><rect x="8" y="6" width="6" height="20" rx="2" fill="#fff"/><rect x="18" y="6" width="6" height="20" rx="2" fill="#fff"/></svg></button>
@@ -171,7 +170,7 @@ button{touch-action:manipulation}
  <div id="pops"></div>
 </div>
 <div id="callout"></div><div id="trickName"></div>
-<div id="stage"><div id="stageBand"><div id="stageNum">STAGE 1</div><div id="stageName" class="chrome cyanG" data-t="SUNNY LANE">SUNNY LANE</div></div><div id="ready"></div></div>
+<div id="stage"><div id="stageBand"><div id="stageNum">STAGE 1</div><div id="stageName" class="chrome cyanG" data-t="HONOLULU">HONOLULU</div></div><div id="ready"></div></div>
 <div id="touch">
  <div id="pad" aria-label="Board pad: tilt with two fingers">
   <svg class="padShape" viewBox="0 0 260 120" preserveAspectRatio="none"><path d="M14 60 C14 26 70 8 150 8 C210 8 250 34 252 60 C250 86 210 112 150 112 C70 112 14 94 14 60Z" fill="url(#pg)" stroke="#fff" stroke-width="5"/><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fd8ff" stop-opacity=".3"/><stop offset="1" stop-color="#2a0e90" stop-opacity=".38"/></linearGradient></defs><path d="M24 60H244" stroke="#ffd34d" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" opacity=".9"/></svg>
@@ -187,7 +186,7 @@ button{touch-action:manipulation}
  <div id="starring"></div>
  <div id="hiPanel" class="box"><div class="h3" id="hiTitle">BEST SURFERS</div><table class="tbl" id="titleTable"></table></div>
  <div id="press">TAP TO SURF</div>
- <div id="streetsel"><button class="arrowBtn" id="selL" aria-label="Previous street">◀</button><div id="chips" style="display:flex;gap:8px"></div><button class="arrowBtn" id="selR" aria-label="Next street">▶</button></div>
+ <div id="streetsel"><button class="arrowBtn" id="selL" aria-label="Previous city">◀</button><div id="chips" style="display:flex;gap:8px"></div><button class="arrowBtn" id="selR" aria-label="Next city">▶</button></div>
  <div id="freeplay">FREE PLAY<br>© 2026 GUTTER SURF</div>
 </div>
 <div id="results" class="screen"><div id="resPanel" class="box">
@@ -195,12 +194,12 @@ button{touch-action:manipulation}
  <div id="tally"></div><div id="resTotal"></div>
  <div id="initials"><div class="h3">NEW HIGH SCORE! ENTER YOUR INITIALS</div><div id="slots"></div><button class="btn ok" id="btnOK">OK!</button></div>
  <div id="resTable"><div class="h3" id="resTblTitle">BEST SURFERS</div><table class="tbl" id="tbl2"></table></div>
- <div id="resBtns"><button class="btn" id="btnAgain">AGAIN!</button><button class="btn alt" id="btnStreets">STREETS</button></div>
+ <div id="resBtns"><button class="btn" id="btnAgain">AGAIN!</button><button class="btn alt" id="btnStreets">CITIES</button></div>
  <div id="skipHint">TAP TO SKIP</div>
 </div></div>
 <div id="pause" class="screen"><div class="box"><span class="chrome cyanG" data-t="PAUSED" style="font-size:44px;--sw:10px">PAUSED</span>
  <ul><li><b>RIDE THE FACE</b>BOARD PAD (2 FINGERS) / ↑ ↓ ← → WASD / STICK</li><li><b>TRICK</b>TRICK / SPACE J / A X RB</li><li><b>IN THE AIR</b>TRICK + FLAT = GRAB · TILT = SPIN · STEEP = FLIP</li><li><b>PAUSE MUTE</b>P ESC START / M</li></ul>
- <div style="display:flex;gap:12px;justify-content:center"><button class="btn" id="btnResume">RESUME</button><button class="btn alt" id="btnQuit">STREETS</button></div></div></div>
+ <div style="display:flex;gap:12px;justify-content:center"><button class="btn" id="btnResume">RESUME</button><button class="btn alt" id="btnQuit">CITIES</button></div></div></div>
 <div id="rotate"><svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="46" rx="5" fill="none" stroke="#fff4cf" stroke-width="4"/><circle cx="32" cy="45" r="2.5" fill="#fff4cf"/></svg>TURN YOUR PHONE SIDEWAYS</div>
 <div id="loading" class="on">WAITING FOR A SET...</div><div id="msgfail">Sorry — this device can't run WebGL2, which Gutter Surf needs.</div>
 </div>

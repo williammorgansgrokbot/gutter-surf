@@ -1,14 +1,20 @@
 // ================= wave-face game: surf physics, tricks, input (two-finger board pad), HUD, flow =================
-const G = { mode: 'loading', street: clamp(store.get('street', 0) | 0, 0, 2), p: null, t: 0, shake: 0, flashT: 0, tutor: store.get('tutw', 0), lastPop: 0, lastCall: 0, attractT: 0, introT: 0, disp: 0, res: null };
+const G = { mode: 'loading', street: clamp(store.get('city', 0) | 0, 0, 4), p: null, t: 0, shake: 0, flashT: 0, tutor: store.get('tutw', 0), lastPop: 0, lastCall: 0, attractT: 0, introT: 0, disp: 0, res: null };
 const KEY = {}, TOUCH = { T: false };
 const PAD = { pts: new Map(), tail: null, nose: null, ang: 0, defl: false, active: false };
 let renderer, scene, camera, hero, parts, stars, trail, qScale = 1, frameAcc = 0, frameN = 0;
 const START_TIME = 45, EXTEND = 20, GRAV_AIR = 15, MAXSP = 17, MINSP = 2.5;
 const CALLS = [[3, 'NICE!', ''], [5, 'RADICAL!', 'pinkG'], [7, 'TUBULAR!', 'cyanG'], [10, 'TOTALLY RAD!', 'pinkG'], [14, 'GUTTER GOD!', 'greenG']];
 const DEF_HI = [['SRF', 6000], ['GTR', 4500], ['BVR', 3200], ['WAV', 2000], ['DRP', 900]];
-let hiscores = store.get('hiw', null);
-if (!hiscores) { const old = store.get('hi', null); if (Array.isArray(old) && old.length === 3 && old.every(Array.isArray)) { hiscores = old.map(l => DEF_HI.map(([n, s]) => ({ n, s })).concat(l.filter(e => e && typeof e.n === 'string' && isFinite(e.s)).map(e => ({ n: e.n.slice(0, 3), s: e.s | 0 }))).sort((a, b) => b.s - a.s).slice(0, 5)); store.set('hiw', hiscores); } }
-if (!Array.isArray(hiscores) || hiscores.length !== 3) hiscores = [0, 1, 2].map(() => DEF_HI.map(([n, s]) => ({ n, s })));
+let hiscores = store.get('hic', null);
+if (!Array.isArray(hiscores) || hiscores.length !== 5) {
+  const def = () => DEF_HI.map(([n, s]) => ({ n, s })), clean = l => Array.isArray(l) ? l.filter(e => e && typeof e.n === 'string' && isFinite(e.s)).map(e => ({ n: e.n.slice(0, 3), s: e.s | 0 })) : [];
+  let old = store.get('hiw', null);
+  if (!old) { const o2 = store.get('hi', null); if (Array.isArray(o2) && o2.length === 3) old = o2; }
+  const from = [0, 1, -1, -1, 2];   // Sunny Lane -> Honolulu, Downpour Ave -> Sydney, Lamplight Row -> Tokyo; LA + Rio start fresh
+  hiscores = from.map(k => { const merged = def().concat(old && k >= 0 ? clean(old[k]) : []); const seen = new Set(); return merged.sort((a, b) => b.s - a.s).filter(e => { const key = e.n + e.s; if (seen.has(key)) return false; seen.add(key); return true; }).slice(0, 5); });
+  store.set('hic', hiscores);
+}
 const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 
 // ---------- particles ----------
@@ -75,22 +81,24 @@ const el = {};
 let isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches;
 document.body.classList.toggle('touch', isTouch);
 const ICONS = [
-  '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="13" fill="#ffd34d" stroke="#24102a" stroke-width="4"/><g stroke="#ffe24a" stroke-width="5" stroke-linecap="round"><path d="M32 4v9M32 51v9M4 32h9M51 32h9M12 12l6 6M46 46l6 6M12 52l6-6M46 18l6-6"/></g></svg>',
-  '<svg viewBox="0 0 64 64"><path d="M16 38a12 12 0 0 1 2-23 15 15 0 0 1 28 3 10 10 0 0 1 0 20z" fill="#dfeaff" stroke="#24102a" stroke-width="4"/><g stroke="#3ff0ff" stroke-width="5" stroke-linecap="round"><path d="M20 46l-3 9M32 46l-3 9M44 46l-3 9"/></g></svg>',
-  '<svg viewBox="0 0 64 64"><path d="M44 10a22 22 0 1 0 10 34A18 18 0 0 1 44 10z" fill="#fdf6d8" stroke="#24102a" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="16" r="3" fill="#ff7ab0"/><circle cx="14" cy="14" r="2" fill="#3ff0ff"/></svg>'
+  '<svg viewBox="0 0 64 64"><path d="M4 50 C14 34 22 30 30 33 C36 26 44 26 50 32 C54 30 58 34 60 50Z" fill="#7aa85a" stroke="#24102a" stroke-width="4" stroke-linejoin="round"/><circle cx="46" cy="16" r="9" fill="#ffb84a" stroke="#24102a" stroke-width="4"/></svg>',
+  '<svg viewBox="0 0 64 64"><path d="M8 46 L20 18 L26 46Z M22 46 L34 12 L40 46Z M36 46 L48 20 L54 46Z" fill="#fff8e8" stroke="#24102a" stroke-width="4" stroke-linejoin="round"/><path d="M4 50H60" stroke="#3aa8ff" stroke-width="5" stroke-linecap="round"/></svg>',
+  '<svg viewBox="0 0 64 64"><circle cx="38" cy="28" r="16" fill="none" stroke="#24102a" stroke-width="7"/><circle cx="38" cy="28" r="16" fill="none" stroke="#ff6a8a" stroke-width="3"/><path d="M14 56V22" stroke="#8a5a34" stroke-width="5"/><path d="M14 22c-8 0-10 4-10 6M14 22c8 0 10 4 10 6M14 22c-4-6-8-6-10-5M14 22c4-6 8-6 10-5" stroke="#2aa04a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M26 54H60" stroke="#24102a" stroke-width="4"/></svg>',
+  '<svg viewBox="0 0 64 64"><path d="M6 54 C10 30 18 18 26 18 C34 18 38 32 40 54Z" fill="#6a9a6a" stroke="#24102a" stroke-width="4" stroke-linejoin="round"/><path d="M40 54 C42 42 48 36 52 36 C56 36 58 44 60 54Z" fill="#8a9a8a" stroke="#24102a" stroke-width="4"/><path d="M26 4V16M20 8H32" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>',
+  '<svg viewBox="0 0 64 64"><path d="M32 4 L42 58 H22 Z" fill="#ff5a2a" stroke="#24102a" stroke-width="4" stroke-linejoin="round"/><path d="M26 30H38M24 42H40" stroke="#fff" stroke-width="4"/><circle cx="12" cy="14" r="3" fill="#ff3aa8"/><circle cx="54" cy="20" r="3" fill="#3af0ff"/></svg>'
 ];
 const best = i => hiscores[i][0].s;
 function buildChips() {
   el.chips.innerHTML = '';
   STREETS.forEach((s, i) => {
-    const d = document.createElement('button'); d.className = 'chip' + (i === G.street ? ' sel' : ''); d.innerHTML = `${ICONS[i]}<span>${s.name.toUpperCase()}<span class="b">HI ${best(i)}</span></span>`;
+    const d = document.createElement('button'); d.className = 'chip' + (i === G.street ? ' sel' : ''); d.innerHTML = `${ICONS[i]}<span><span class="st">STAGE ${i + 1}</span>${(s.short || s.name).toUpperCase()}<span class="b">HI ${best(i)}</span></span>`;
     d.addEventListener('click', e => { e.stopPropagation(); AU.init(); if (i !== G.street) { selectStreet(i); AU.sfxPlay('ui'); } G.attractT = 0; });
     el.chips.appendChild(d);
   });
 }
 function renderTable(tbl, i, meIdx = -1) { tbl.innerHTML = hiscores[i].map((r, k) => `<tr class="${k === meIdx ? 'me' : ''}"><td class="r">${['1ST', '2ND', '3RD', '4TH', '5TH'][k]}</td><td>${r.n}</td><td class="s">${String(r.s).padStart(6, '0')}</td></tr>`).join(''); }
 function selectStreet(i) {
-  G.street = i; store.set('street', i); buildChips();
+  G.street = i; store.set('city', i); buildChips();
   buildWorld(scene, i); document.body.dataset.street = STREETS[i].id; AU.startMusic(STREETS[i].themeIdx); applyAmbient(true);
   renderTable(el.titleTable, i); el.hiTitle.textContent = 'BEST SURFERS · ' + STREETS[i].name.toUpperCase();
   if (G.mode === 'title') resetAttract();
@@ -129,8 +137,8 @@ function padEdge(i) { const g = pad(); const v = !!(g && g.buttons[i] && g.butto
 function onAction(act) {
   if (G.mode === 'title') {
     G.attractT = 0; document.body.classList.remove('attractB');
-    if (act === 'left') { AU.sfxPlay('ui'); selectStreet((G.street + 2) % 3); }
-    else if (act === 'right') { AU.sfxPlay('ui'); selectStreet((G.street + 1) % 3); }
+    if (act === 'left') { AU.sfxPlay('ui'); selectStreet((G.street + STREETS.length - 1) % STREETS.length); }
+    else if (act === 'right') { AU.sfxPlay('ui'); selectStreet((G.street + 1) % STREETS.length); }
     else if (act === 'ok') startRun();
   } else if (G.mode === 'results') resultsAction(act);
   else if (G.mode === 'pause') { if (act === 'ok' || act === 'pause') resume(); else if (act === 'back') toTitle(); }
@@ -273,7 +281,7 @@ function bump(d) { const R = G.res; const k = (ABC.indexOf(R.ini[R.cur]) + d + A
 function submitInitials() {
   const R = G.res, name = R.ini.join(''), list = hiscores[G.street]; store.set('ini', name);
   list.push({ n: name, s: R.final }); list.sort((a, b) => b.s - a.s); list.length = 5; R.meIdx = list.findIndex(r => r.n === name && r.s === R.final);
-  store.set('hiw', hiscores); el.initials.classList.remove('on'); AU.sfxPlay('extend'); showTable();
+  store.set('hic', hiscores); el.initials.classList.remove('on'); AU.sfxPlay('extend'); showTable();
 }
 function showTable() { const R = G.res; R.phase = 'table'; R.tt = performance.now(); el.resTblTitle.textContent = 'BEST SURFERS · ' + STREETS[G.street].name.toUpperCase(); renderTable(el.tbl2, G.street, R.meIdx); el.resTable.classList.add('on'); el.resBtns.classList.add('on'); buildChips(); }
 function resultsAction(act) {
@@ -548,10 +556,10 @@ function updateCamera(dt) {
   const p = G.p, hx = hero.position.x, hy = hero.position.y;
   const air = p.state === 'air' ? Math.max(0, p.y + Math.max(0, p.vy) * 0.18 - World.S.H) : 0;
   CAM.fx = damp(CAM.fx || hx, hx + 0.5, 5, dt); CAM.fy = damp(CAM.fy, air, p.state === 'air' ? 9 : 4, dt); CAM.hy = damp(CAM.hy || 2, p.state === 'air' ? World.S.H : clamp(hy, 0, 6), 3, dt);
-  const play = () => { camPos.set(CAM.fx - 2.1, 1.05 + CAM.hy * 0.22 + CAM.fy * 0.9, 6.5 + CAM.fy * 1.6); camLook.set(CAM.fx + 2.1, 1.9 + CAM.hy * 0.42 + CAM.fy * 1.05, -1.0); };
+  const play = () => { camPos.set(CAM.fx - 1.6, 4.3 + CAM.hy * 0.2 + CAM.fy * 0.75, 10.6 + CAM.fy * 1.0); camLook.set(CAM.fx + 1.4, 4.75 + CAM.hy * 0.25 + CAM.fy * 0.9, 0); };
   if (G.mode === 'title' || G.mode === 'results') {
     const t = G.mode === 'title' ? G.attractT : G.res.t + 4, a = Math.sin(t * 0.21);
-    camPos.set(hx - 4.2 + a * 4, 1.5 + Math.sin(t * 0.33) * 0.4, 8.4 + Math.cos(t * 0.21) * 1.0); camLook.set(hx - 4.6 + a * 1.0, 4.2, -0.5);
+    camPos.set(hx - 4.4 + a * 3, 3.4 + Math.sin(t * 0.33) * 0.4, 11.5 + Math.cos(t * 0.21) * 1.0); camLook.set(hx - 4.8 + a * 1.0, 6.4, -1.0);
     camera.position.lerp(camPos, 1 - Math.exp(-2.5 * dt)); camera.lookAt(camLook); camera.fov = 50; camera.updateProjectionMatrix(); return;
   }
   if (G.mode === 'intro') {
@@ -563,12 +571,12 @@ function updateCamera(dt) {
   if (p.tubeT > 0) { camPos.y += Math.sin(G.t * 23) * 0.03; }
   if (G.shake > 0) { G.shake -= dt; camPos.x += (Math.random() - 0.5) * G.shake * 1.2; camPos.y += (Math.random() - 0.5) * G.shake; }
   camera.position.copy(camPos); camera.lookAt(camLook); camera.rotation.z += (p.state === 'ride' ? -p.turnK * 0.02 : 0);
-  camera.fov = 56 + clamp(p.sp - 8, 0, 9) * 0.35; camera.updateProjectionMatrix();
+  camera.fov = 56 + clamp(p.sp - 8, 0, 9) * 0.3; camera.updateProjectionMatrix();
 }
 const LT = {};
 function updateFx(dt, t) {
   const p = G.p, S = World.S, cx = CAM.fx;
-  updateWave(cx);
+  updateWave(cx); updateCity(dt, t, camera.position.x);
   // curl + whitewater spray
   const cX = World.curlX;
   if (cX > cx - 40) {
@@ -645,7 +653,7 @@ function boot() {
   try { renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, powerPreference: 'high-performance', alpha: true }); }
   catch (e) { document.getElementById('msgfail').style.display = 'block'; el.loading.classList.remove('on'); return; }
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.setClearColor(0x000000, 0);
-  scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(52, 2, 0.3, 400);
+  scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(52, 2, 0.4, 1600);
   hero = makeHero(); scene.add(hero);
   parts = new Parts(700, TEX.drop, false); scene.add(parts.pts);
   stars = new Parts(220, TEX.star, true); scene.add(stars.pts);
@@ -657,7 +665,7 @@ function boot() {
   buildChips(); renderTable(el.titleTable, G.street); el.hiTitle.textContent = 'BEST SURFERS · ' + STREETS[G.street].name.toUpperCase();
   G.mode = 'title'; document.body.classList.add('titled'); show('title'); resetAttract();
   el.loading.classList.remove('on');
-  window.__gs = { G, World, get p() { return G.p; }, startRun, toTitle, selectStreet, endRun, THREE, scene, camera, hiscores, waveAt, PAD };
+  window.__gs = { G, World, get p() { return G.p; }, startRun, toTitle, selectStreet, endRun, THREE, scene, camera, renderer, hiscores, waveAt, PAD };
   requestAnimationFrame(frame);
 }
 Promise.all([loadTextures(), document.fonts ? Promise.all(['40px GSTitan', '20px GSBungee', '12px GSPixel'].map(f => document.fonts.load(f).catch(() => 0))) : 0]).then(boot);

@@ -29,3 +29,12 @@ Low side-on camera from the street: a curling gutter wave peels along a towering
 - Coins are spinning 3D discs; litter is a tilted, tumbling card with a thick edge.
 - Old arcade high scores (`gs_hi`) are merged into `gs_hiw` once if `gs_hiw` doesn't exist yet.
 - `GS_OUT=/dir/ python3 tests/wave.py m` writes screenshots elsewhere.
+
+### Five cities + layered parallax (2026-12-08)
+- `src/part2_city.js` replaces the 3 streets with 5 city stages: Honolulu (sunset, Diamond Head, hotel strip, palms), Sydney (Opera House sails, Harbour Bridge arch, harbour blue), Los Angeles (palm boulevard, pier with Ferris wheel + coaster, hills, red curb), Rio de Janeiro (Sugarloaf + Urca with cable car, Corcovado with open-arms statue silhouette, wavy mosaic curb), Tokyo night (neon street with abstract glyph signs, lattice tower, raked scramble crossing, stars).
+- Everything is built in code (instanced buildings/palms, merged sign/cloud quads, canvas textures), with no image assets, logos or readable signage.
+- Parallax layers: sky k=1, landmarks k=0.86, mid buildings/palms k=0.45, fore props k=0. Each layer's x follows camera.x*k (`updateCity`).
+- Camera pulled out (z≈10.6, fov 56), curb lowered to 7.0, hero scale 1.12. Camera far plane 1600.
+- Music: 5 themes. Honolulu=bright, Sydney=pentatonic four-on-floor, LA=driving minor, Rio=samba, Tokyo=night synth.
+- High scores: `gs_hic` (5 lists). Migrated once from `gs_hiw`/`gs_hi`: Sunny Lane→Honolulu, Downpour Ave→Sydney, Lamplight Row→Tokyo. LA and Rio start fresh. Selected city is saved as `gs_city`.
+- Tests: `tests/cities.py` (title picker + per-city gameplay + air parallax → screenshots-review/cities/), `tests/wave_streets.py` (all 5 cities).
