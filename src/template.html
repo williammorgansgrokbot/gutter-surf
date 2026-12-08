@@ -85,15 +85,17 @@ body.playing .hud{opacity:1}
 #touch{position:absolute;inset:0;display:none;pointer-events:none;z-index:3}
 body.touch.playing #touch{display:block;pointer-events:auto}
 .tb{position:absolute;bottom:var(--sb);border:4px solid #fff;box-shadow:0 0 0 4px var(--ink),0 0 14px rgba(63,240,255,.5);display:flex;align-items:center;justify-content:center;touch-action:none}
-#bT{right:var(--sr);width:134px;height:134px;border-radius:50%;flex-direction:column;font-size:17px;color:#fff;letter-spacing:.08em;background:radial-gradient(circle at 40% 30%,rgba(255,140,190,.85),rgba(192,16,90,.78));-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
+#bT{right:var(--sr);width:116px;height:116px;opacity:.85;border-radius:50%;flex-direction:column;font-size:17px;color:#fff;letter-spacing:.08em;background:radial-gradient(circle at 40% 30%,rgba(255,140,190,.85),rgba(192,16,90,.78));-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
 #bT svg{width:44px;height:44px;pointer-events:none}#bT.on{background:radial-gradient(circle at 40% 30%,#fff27a,#ff6a1a);transform:scale(.95)}
-#pad{position:absolute;left:var(--sl);bottom:var(--sb);width:262px;height:122px;touch-action:none;filter:drop-shadow(0 0 0 var(--ink)) drop-shadow(0 0 8px rgba(63,240,255,.5))}
+#pad{position:absolute;left:var(--sl);bottom:var(--sb);width:204px;height:96px;touch-action:none;opacity:.5;transition:opacity .15s}
+#pad::before{content:'';position:absolute;inset:-18px -14px -14px -14px}
+#pad.on{opacity:.82}
 .padShape{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #pad.on .padShape path:first-child{stroke:#3ff0ff}
-#padBoard{position:absolute;left:50%;top:50%;width:120px;height:30px;margin:-15px 0 0 -60px;transition:transform .05s;pointer-events:none}
+#padBoard{position:absolute;left:50%;top:50%;width:96px;height:24px;margin:-12px 0 0 -48px;transition:transform .05s;pointer-events:none}
 #padBoard svg{width:100%;height:100%}
 .fdot{position:absolute;display:none;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:4px solid #fff;background:rgba(63,240,255,.35);box-shadow:0 0 12px #3ff0ff;pointer-events:none}
-#padLbl{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:10px;letter-spacing:.12em;color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;pointer-events:none}
+#padLbl{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:8px;letter-spacing:.12em;color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;pointer-events:none}
 #pad.on #padLbl{opacity:.35}
 #trickName{position:absolute;left:0;right:0;top:44%;text-align:center;font-family:var(--hud);font-size:clamp(18px,6vh,28px);color:#ffe24a;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;pointer-events:none;z-index:4;text-shadow:0 0 12px rgba(255,120,60,.8)}
 /* ---- screens ---- */
@@ -172,10 +174,10 @@ button{touch-action:manipulation}
 <div id="stage"><div id="stageBand"><div id="stageNum">STAGE 1</div><div id="stageName" class="chrome cyanG" data-t="SUNNY LANE">SUNNY LANE</div></div><div id="ready"></div></div>
 <div id="touch">
  <div id="pad" aria-label="Board pad: tilt with two fingers">
-  <svg class="padShape" viewBox="0 0 260 120" preserveAspectRatio="none"><path d="M14 60 C14 26 70 8 150 8 C210 8 250 34 252 60 C250 86 210 112 150 112 C70 112 14 94 14 60Z" fill="url(#pg)" stroke="#fff" stroke-width="5"/><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fd8ff" stop-opacity=".55"/><stop offset="1" stop-color="#2a0e90" stop-opacity=".62"/></linearGradient></defs><path d="M24 60H244" stroke="#ffd34d" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" opacity=".9"/></svg>
+  <svg class="padShape" viewBox="0 0 260 120" preserveAspectRatio="none"><path d="M14 60 C14 26 70 8 150 8 C210 8 250 34 252 60 C250 86 210 112 150 112 C70 112 14 94 14 60Z" fill="url(#pg)" stroke="#fff" stroke-width="5"/><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fd8ff" stop-opacity=".3"/><stop offset="1" stop-color="#2a0e90" stop-opacity=".38"/></linearGradient></defs><path d="M24 60H244" stroke="#ffd34d" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" opacity=".9"/></svg>
   <div id="padBoard"><svg viewBox="0 0 120 30"><path d="M4 15C4 7 30 3 70 3C98 3 116 10 116 15C116 20 98 27 70 27C30 27 4 23 4 15Z" fill="#fff4cf" stroke="#24102a" stroke-width="4"/><path d="M14 15H108" stroke="#ff3d6e" stroke-width="4"/><path d="M100 9l12 6-12 6" fill="#ff3d6e"/></svg></div>
   <div class="fdot"></div><div class="fdot"></div><div class="fdot"></div>
-  <div id="padLbl">BOARD PAD · 2 FINGERS</div>
+  <div id="padLbl">2-FINGER BOARD</div>
  </div>
  <div class="tb" id="bT"><svg viewBox="0 0 48 48"><path d="M24 4l5 13h14l-11 8 4 14-12-8-12 8 4-14-11-8h14z" fill="#fff4cf" stroke="#24102a" stroke-width="3.5" stroke-linejoin="round"/></svg>TRICK</div>
 </div>

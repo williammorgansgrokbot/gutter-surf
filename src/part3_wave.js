@@ -7,6 +7,7 @@ const START_TIME = 45, EXTEND = 20, GRAV_AIR = 15, MAXSP = 17, MINSP = 2.5;
 const CALLS = [[3, 'NICE!', ''], [5, 'RADICAL!', 'pinkG'], [7, 'TUBULAR!', 'cyanG'], [10, 'TOTALLY RAD!', 'pinkG'], [14, 'GUTTER GOD!', 'greenG']];
 const DEF_HI = [['SRF', 6000], ['GTR', 4500], ['BVR', 3200], ['WAV', 2000], ['DRP', 900]];
 let hiscores = store.get('hiw', null);
+if (!hiscores) { const old = store.get('hi', null); if (Array.isArray(old) && old.length === 3 && old.every(Array.isArray)) { hiscores = old.map(l => DEF_HI.map(([n, s]) => ({ n, s })).concat(l.filter(e => e && typeof e.n === 'string' && isFinite(e.s)).map(e => ({ n: e.n.slice(0, 3), s: e.s | 0 }))).sort((a, b) => b.s - a.s).slice(0, 5)); store.set('hiw', hiscores); } }
 if (!Array.isArray(hiscores) || hiscores.length !== 3) hiscores = [0, 1, 2].map(() => DEF_HI.map(([n, s]) => ({ n, s })));
 const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 
@@ -411,7 +412,7 @@ function sprayBoard(hp, n, power) {
 function launch(up) {
   const p = G.p; heroPos(p, HP);
   p.state = 'air'; p.stateT = 0; p.airT = 0; p.vx = p.sp * Math.cos(p.th); p.vy = up * 0.95 + 1.4; p.y = HP.y; p.z = HP.z;
-  p.spin = 0; p.flip = 0; p.spinV = 0; p.flipV = 0; p.grabT = 0; p.airKind = ''; p.spinDone = 0; p.flipDone = 0; p.tubeT = 0;
+  p.spin = 0; p.flip = 0; p.spinV = 0; p.flipV = 0; p.grabT = 0; p.assist = 0; p.airKind = ''; p.spinDone = 0; p.flipDone = 0; p.tubeT = 0;
   AU.sfxPlay('whoosh'); sprayBoard(HP, 30, 1.6); if (!p.attract && !G.tutor && !p.airHint) { p.airHint = 1; pop(isTouch ? 'HOLD TRICK IN THE AIR!' : 'HOLD SPACE IN THE AIR!', 'hint'); }
 }
 function airPhys(dt, inp, trick) {
@@ -419,36 +420,55 @@ function airPhys(dt, inp, trick) {
   const SPIN_R = 11.5, FLIP_R = 10;
   if (trick) {
     const kind = !inp.defl ? 'grab' : Math.abs(Math.sin(inp.ang)) > 0.7 ? 'flip' : 'spin';
-    if (kind === 'grab') { p.grabT += dt; p.mode = 'grab'; }
+    if (p.assist && kind !== 'grab') p.mode = 'air';
+    else if (kind === 'grab') { p.grabT += dt; p.mode = 'grab'; }
     else if (kind === 'spin') { p.spinV = (Math.cos(inp.ang) < 0 ? -1 : 1) * SPIN_R; p.mode = 'air'; }
     else { p.flipV = (Math.sin(inp.ang) > 0 ? -1 : 1) * FLIP_R; p.mode = 'air'; }
   } else p.mode = 'air';
   // a released rotation completes to the next half (spin) / full (flip) turn
   if (p.spinV) { p.spin += p.spinV * dt; if (!trick || Math.abs(Math.sin(inp.ang)) > 0.7 || !inp.defl) { const tgt = Math.ceil(Math.abs(p.spin) / Math.PI - 0.05) * Math.PI; if (Math.abs(p.spin) >= tgt) { p.spin = Math.sign(p.spin) * tgt; p.spinV = 0; } } }
   if (p.flipV) { p.flip += p.flipV * dt; if (!trick || Math.abs(Math.sin(inp.ang)) <= 0.7 || !inp.defl) { const tgt = Math.ceil(Math.abs(p.flip) / (2 * Math.PI) - 0.05) * 2 * Math.PI; if (Math.abs(p.flip) >= tgt) { p.flip = Math.sign(p.flip) * tgt; p.flipV = 0; } } }
+  { const wl = waveAt(p.x), gap = p.y - wl.h, near = p.vy < 0 && gap < 0.6 + Math.abs(p.vy) * 0.2;
+    if (near) {   // auto-level assist on the way down: finish (or unwind) the rotation in time for touchdown
+      const ttl = Math.max(0.04, gap / Math.max(1, Math.abs(p.vy)));
+      const assist = (val, vel, step) => {
+        const a = Math.abs(val), sg = Math.sign(val) || 1, tgt = Math.ceil(a / step - 0.05) * step, rem = tgt - a, back = a - (tgt - step);
+        if (vel && back < 0.8 && back < rem) return [sg * Math.max(tgt - step, a - Math.max(Math.abs(vel), back / ttl) * dt), back - Math.abs(vel) * dt <= 0 ? 0 : vel, true];
+        if (vel) { const na = Math.min(tgt, a + Math.max(Math.abs(vel), rem / ttl * 1.15) * dt); return [sg * na, na >= tgt ? 0 : vel, true]; }
+        const r = Math.round(val / step) * step; return [damp(val, r, 10, dt), 0, false];
+      };
+      let r = assist(p.spin, p.spinV, Math.PI); if (p.spinV) p.spin -= p.spinV * dt; p.spin = r[0]; p.spinV = r[1];
+      r = assist(p.flip, p.flipV, 2 * Math.PI); if (p.flipV) p.flip -= p.flipV * dt; p.flip = r[0]; p.flipV = r[1];
+      p.assist = 1;
+    } }
   const sd = Math.round(Math.abs(p.spin) / Math.PI) * 180, fd = Math.round(Math.abs(p.flip) / (2 * Math.PI));
   const name = trickLabel(p, sd, fd); if (name !== p.airKind) { p.airKind = name; el.trickName.textContent = name; if (name) AU.sfxPlay('letter', name.length); }
   const w = waveAt(p.x);
   hitItems(null, true);
   if (p.vy < 0 && p.y <= w.h) {         // landing back on the face
-    const spinRes = Math.abs(Math.abs(p.spin) % (2 * Math.PI)), spinOK = spinRes < 0.6 || spinRes > 2 * Math.PI - 0.6 || Math.abs(spinRes - Math.PI) < 0.6;
-    const flipRes = Math.abs(p.flip) % (2 * Math.PI), flipOK = flipRes < 0.7 || flipRes > 2 * Math.PI - 0.7;
+    // forgiving landing window: within ~55 deg of flat on the spin and ~63 deg on the flip; up to ~80/86 deg = SKETCHY (rides away slower)
+    const spinRes = Math.abs(Math.abs(p.spin) % Math.PI), spinErr = Math.min(spinRes, Math.PI - spinRes);
+    const flipRes = Math.abs(p.flip) % (2 * Math.PI), flipErr = Math.min(flipRes, 2 * Math.PI - flipRes);
     el.trickName.textContent = '';
     if (p.attract) { land(p, w); return; }
-    if (!spinOK || !flipOK || w.br > 0.5 || p.spinV || p.flipV) return startWipe('wipeout', 'BAILED!');
-    const fakie = Math.abs(spinRes - Math.PI) < 0.6;
+    const clean = spinErr < 0.95 && flipErr < 1.1, sketchy = !clean && spinErr < 1.4 && flipErr < 1.5;
+    p.landInfo = { spinErr: +spinErr.toFixed(2), flipErr: +flipErr.toFixed(2), br: +w.br.toFixed(2), dx: +w.dx.toFixed(2), spinV: p.spinV, flipV: p.flipV };
+    if ((!clean && !sketchy) || w.br > 0.75) return startWipe('wipeout', 'BAILED!');
+    p.spinV = p.flipV = 0;
+    const fakie = Math.abs((Math.abs(p.spin) % (2 * Math.PI)) - Math.PI) < Math.PI / 2;
     land(p, w);
     const height = Math.max(0, p.peakY - w.h);
     if (!name && height < 0.6) return;
     let pts = 120 + height * 70 + (sd / 180) * 160 + fd * 450 + Math.min(1.5, p.grabT) * 260;
     let label = name || 'AIR!'; if (fakie) { label += ' · FAKIE'; pts += 80; }
+    if (sketchy) { label += ' · SKETCHY'; pts *= 0.5; p.sp *= 0.7; G.shake = Math.max(G.shake, 0.25); }
     award(Math.round(pts), label, sd >= 540 || fd ? 'pinkG' : 'cyanG', Math.min(5, 2 + (sd / 360 | 0) + fd), true);
     if (fd || sd >= 540 || p.grabT > 0.5) { sparkle(p.x, p.y + 0.5, p.z, 26, 1, 0.9, 0.4, 5); AU.sfxPlay('voice', 'rad'); }
     if (fakie) p.th = -0.9;
     return;
   }
   p.peakY = Math.max(p.peakY || 0, p.y);
-  if (p.y < -0.5) startWipe('wipeout', 'BAILED!');
+  if (p.y < -0.5) { p.landInfo = { fell: true }; startWipe('wipeout', 'BAILED!'); }
 }
 function trickLabel(p, sd, fd) {
   const bits = [];
@@ -514,7 +534,7 @@ function placeHero(dt) {
     heroPos(p, HP); hero.position.set(HP.x, HP.y, HP.z);
     const c = Math.cos(p.th), s = Math.sin(p.th);
     _F.set(c, s * HP.ty, s * HP.tz); _U.set(0, HP.ny + 1.1, HP.nz).normalize(); orientHero(_F, _U, 0, 0);
-    hero.visible = !(p.invuln > 0 && p.invuln < 1.1 && Math.floor(p.t * 16) % 2 === 0 && p.state === 'ride');
+    hero.visible = !(p.respawn && p.invuln > 0 && p.invuln < 1.1 && Math.floor(p.t * 16) % 2 === 0 && p.state === 'ride');
     p.wake += dt; if (p.wake > 0.025 && p.state === 'ride') { p.wake = 0; trail.push(HP.x - c * 0.25, HP.y + 0.03, HP.z + HP.nz * 0.03, 0, HP.ty * 0, 0, clamp(p.sp / 10, 0.3, 1.2)); const tp = trail.pts[0]; tp.sx = -s * 0; tp.sy = HP.ty * c; tp.sz = HP.tz * c; if (Math.abs(c) < 0.3) { tp.sx = 1; tp.sy = 0; tp.sz = 0; } }
     if (p.state === 'ride' && Math.random() < dt * (10 + Math.abs(p.turnK) * 50)) sprayBoard(HP, 1 + (Math.abs(p.turnK) * 3 | 0), 0.6 + Math.abs(p.turnK));
   }
@@ -526,12 +546,12 @@ function placeHero(dt) {
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), CAM = { fx: 0, fy: 0 };
 function updateCamera(dt) {
   const p = G.p, hx = hero.position.x, hy = hero.position.y;
-  const air = p.state === 'air' ? Math.max(0, p.y - World.S.H) : 0;
-  CAM.fx = damp(CAM.fx || hx, hx + 0.6, 5, dt); CAM.fy = damp(CAM.fy, air * 0.9, 6, dt);
-  const play = () => { camPos.set(CAM.fx - 2.8, 1.35 + CAM.fy * 0.8, 8.8 + CAM.fy * 0.6); camLook.set(CAM.fx + 3.0, 3.0 + CAM.fy * 0.95, -1.0); };
+  const air = p.state === 'air' ? Math.max(0, p.y + Math.max(0, p.vy) * 0.18 - World.S.H) : 0;
+  CAM.fx = damp(CAM.fx || hx, hx + 0.5, 5, dt); CAM.fy = damp(CAM.fy, air, p.state === 'air' ? 9 : 4, dt); CAM.hy = damp(CAM.hy || 2, p.state === 'air' ? World.S.H : clamp(hy, 0, 6), 3, dt);
+  const play = () => { camPos.set(CAM.fx - 2.1, 1.05 + CAM.hy * 0.22 + CAM.fy * 0.9, 6.5 + CAM.fy * 1.6); camLook.set(CAM.fx + 2.1, 1.9 + CAM.hy * 0.42 + CAM.fy * 1.05, -1.0); };
   if (G.mode === 'title' || G.mode === 'results') {
     const t = G.mode === 'title' ? G.attractT : G.res.t + 4, a = Math.sin(t * 0.21);
-    camPos.set(hx - 3 + a * 5, 1.6 + Math.sin(t * 0.33) * 0.5, 8.0 + Math.cos(t * 0.21) * 1.2); camLook.set(hx - 2.2 + a * 1.2, 4.3, -0.5);
+    camPos.set(hx - 4.2 + a * 4, 1.5 + Math.sin(t * 0.33) * 0.4, 8.4 + Math.cos(t * 0.21) * 1.0); camLook.set(hx - 4.6 + a * 1.0, 4.2, -0.5);
     camera.position.lerp(camPos, 1 - Math.exp(-2.5 * dt)); camera.lookAt(camLook); camera.fov = 50; camera.updateProjectionMatrix(); return;
   }
   if (G.mode === 'intro') {
@@ -556,9 +576,10 @@ function updateFx(dt, t) {
     for (let i = 0; i < n; i++) {
       const x = cX + Math.random() * 2.2 - 0.6, w = waveAt(x), c = w.c;
       if (c > 0.2) { const ez = c * 3.15, ey = w.h * (1 - 0.86 * c); parts.emit(x, ey + 0.1, ez, (Math.random() - 0.2) * 1.5, 1 + Math.random() * 2.5, 1 + Math.random() * 2, 0.5 + Math.random() * 0.4, 0.25 + Math.random() * 0.25, 0.95, 0.99, 1); }
-      const xb = cX - Math.random() * 5, wb = waveAt(xb); parts.emit(xb, wb.h * 0.7 + Math.random() * 0.6, 0.5 + Math.random() * 1.8, (Math.random() - 0.5) * 3, 3 + Math.random() * 5, 1 + Math.random() * 2.5, 0.7 + Math.random() * 0.4, 0.35 + Math.random() * 0.4, 0.96, 0.99, 1);
+      const xb = cX - Math.random() * 5, wb = waveAt(xb); if (wb.d > 0.4 && Math.random() < 0.7) continue; parts.emit(xb, wb.h * 0.7 + Math.random() * 0.6, 0.5 + Math.random() * 1.8, (Math.random() - 0.5) * 3, 3 + Math.random() * 5, 1 + Math.random() * 2.5, 0.7 + Math.random() * 0.4, 0.35 + Math.random() * 0.4, 0.96, 0.99, 1);
     }
   }
+  for (let i = 0, n = Math.min(6, Math.round(60 * dt)); i < n; i++) { const x = cX + Math.random() * 9, w = waveAt(x); if (w.c < 0.35 || w.d > 0.4) continue; const ez = w.c * 3.25, ey = w.h * (1 - 0.84 * w.c) + w.h * 0.25 * w.c; parts.emit(x, ey, ez + 0.1, (Math.random() - 0.5) * 0.8, -0.5 + Math.random() * 1.2, 0.6 + Math.random() * 1.2, 0.5 + Math.random() * 0.3, 0.1 + Math.random() * 0.12, 0.96, 1, 1); }
   if (Math.random() < dt * 22) { const x = cx - 6 + Math.random() * 34, w = waveAt(x); if (w.br < 0.3) parts.emit(x, w.h + 0.05, -0.1, (Math.random() - 0.5), 1 + Math.random() * 1.5, -1.5 - Math.random() * 2, 0.7, 0.16 + Math.random() * 0.12, 0.95, 1, 1, 4); }
   // items ride the face; the whitewater swallows the ones it reaches
   for (const it of World.items) {
@@ -566,7 +587,8 @@ function updateFx(dt, t) {
     const w = waveAt(it.x);
     if (it.air) { it.wy = w.h + (it.v - 0.9) + 0.55; it.mesh.position.set(it.x, it.wy + Math.sin(t * 3 + it.ph) * 0.08, -0.05); }
     else { facePt(w.h, it.v, FP); it.wy = FP.y; it.mesh.position.set(it.x, FP.y + it.hh * 0.32 + Math.sin(t * 2.2 + it.ph) * 0.05, FP.z + FP.nz * 0.15 + 0.05); }
-    if (it.pick) it.mesh.material.rotation = Math.sin(t * 3 + it.ph) * 0.3; else it.mesh.material.rotation = it.rot + Math.sin(t * 1.4 + it.ph) * 0.25;
+    if (it.pick) { it.mesh.rotation.set(Math.PI / 2, 0, t * 3.2 + it.ph); }   // coin spins on its vertical axis
+    else { it.mesh.rotation.set(-0.35 + Math.sin(t * 1.7 + it.ph) * 0.25, -0.3 + Math.sin(t * 1.1 + it.ph * 2) * 0.5, it.rot + Math.sin(t * 1.4 + it.ph) * 0.3); }
     if (w.br > 0.6) { it.alive = false; it.mesh.visible = false; }
   }
   for (const s of World.swirls) { if (Math.abs(s.x - cx) > 60) continue; s.a.rotation.z -= dt * 2.4; s.b.rotation.z -= dt * 4.6; }

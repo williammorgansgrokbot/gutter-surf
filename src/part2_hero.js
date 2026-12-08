@@ -53,16 +53,16 @@ function makeHero() {
   // head
   const head = new THREE.Group(); head.position.set(0, 1.6, -0.04); body.add(head); parts.head = head;
   mk(sph, mFur, 0, 0, 0, 0.4, 0.36, 0.38, head);
-  mk(sph, mCream, 0, -0.12, -0.3, 0.22, 0.16, 0.19, head);                 // muzzle
+  mk(sph, mCream, 0, -0.12, -0.33, 0.23, 0.17, 0.23, head);                 // muzzle (protrudes for the profile)
   for (const s of [-1, 1]) {
     mk(sph, mCream, s * 0.2, -0.1, -0.2, 0.17, 0.14, 0.15, head);           // whisker cheeks
     for (let k = 0; k < 3; k++) { const w = mk(cyl, mWh, s * 0.42, -0.08 + k * 0.05, -0.2, 0.009, 0.32, 0.009, head, null); w.rotation.z = s * (Math.PI / 2 + (k - 1) * 0.18); }
-    mk(box, mTeeth, s * 0.042, -0.27, -0.44, 0.075, 0.15, 0.04, head, OUT_THIN); // big buck teeth
+    mk(box, mTeeth, s * 0.05, -0.3, -0.5, 0.095, 0.21, 0.07, head, OUT_THIN).rotation.x = 0.28; // big buck teeth, jut forward in profile
     mk(sph, mEye, s * 0.15, 0.07, -0.31, 0.06, 0.075, 0.05, head, null);
     mk(sph, mTeeth, s * 0.165, 0.1, -0.35, 0.02, 0.024, 0.014, head, null);
     mk(box, mDark, s * 0.15, 0.17, -0.33, 0.12, 0.025, 0.03, head, null).rotation.z = s * -0.25; // brows
-    mk(sph, mFurD, s * 0.3, 0.32, 0.03, 0.14, 0.14, 0.09, head);             // round ears
-    mk(sph, mDark, s * 0.3, 0.32, -0.02, 0.08, 0.08, 0.05, head, null);
+    mk(sph, mFurD, s * 0.31, 0.35, 0.03, 0.17, 0.17, 0.1, head);             // round ears (bigger, read in silhouette)
+    mk(sph, mPink, s * 0.31, 0.35, -0.03, 0.095, 0.095, 0.05, head, null);
     mk(cyl, mLens, s * 0.15, 0.27, -0.31, 0.11, 0.025, 0.11, head, OUT_THIN).rotation.x = Math.PI / 2 - 0.55;
   }
   mk(sph, mDark, 0, -0.04, -0.49, 0.075, 0.055, 0.055, head, OUT_THIN);       // nose
@@ -77,7 +77,7 @@ function makeHero() {
   const sh = new THREE.Shape(); sh.moveTo(-0.16, 0); sh.bezierCurveTo(-0.6, 0.15, -0.62, 1.05, -0.3, 1.2); sh.lineTo(0.3, 1.2); sh.bezierCurveTo(0.62, 1.05, 0.6, 0.15, 0.16, 0);
   const tg = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.035, bevelSegments: 2, curveSegments: 10 }); tg.translate(0, 0, -0.03); tg.rotateX(Math.PI / 2);
   const tail = new THREE.Group(); tail.position.set(0, 0.48, 0.32); body.add(tail); parts.tail = tail;
-  mk(tg, mTail, 0, 0, 0, 1, 1, 1, tail).rotation.y = 0;
+  mk(tg, mTail, 0, 0, 0, 1.3, 1.3, 1.3, tail).rotation.y = 0;
   mk(cyl, mFurD, 0, 0, 0.05, 0.14, 0.2, 0.14, tail).rotation.x = Math.PI / 2;
   // scarf
   mk(tor, mScarf, 0, 1.3, 0.0, 0.36, 0.36, 0.6, body, null).rotation.x = Math.PI / 2;
@@ -122,7 +122,7 @@ function animateSurfer(h, p, t, dt) {
   P.leg[-1].scale.y = P.leg[1].scale.y = 0.36 * (1 - cr * 0.4);
   P.leg[-1].position.y = P.leg[1].position.y = 0.36 - cr * 0.07;
   P.leg[-1].rotation.set(0, 0, 0.35); P.leg[1].rotation.set(0, 0, -0.35);   // wide surf stance
-  P.head.rotation.set(0.05 + cr * 0.15, 0.55 + Math.sin(t * 1.3) * 0.12, 0);
+  P.head.rotation.set(0.05 + cr * 0.15, 0.85 + Math.sin(t * 1.3) * 0.1, 0);   // head in profile toward the travel direction: teeth + ears
   const sw = Math.sin(t * 4.2) * 0.08;
   P.arm[-1].rotation.set(0.3, 0, -(1.25 + sw + turn * 0.4)); P.arm[1].rotation.set(-0.3, 0, 1.25 - sw - turn * 0.4);
   if (mode === 'tube') { body.rotation.x -= 0.25; P.arm[1].rotation.set(-0.9, 0, 2.2 + Math.sin(t * 9) * 0.1); P.arm[-1].rotation.set(0.6, 0, -0.9); P.head.rotation.y = 0.9; }
@@ -132,6 +132,6 @@ function animateSurfer(h, p, t, dt) {
   if (mode === 'ready') { body.position.y = -0.14 + Math.sin(t * 4) * 0.03; body.rotation.x = -0.4; P.arm[-1].rotation.set(0.6, 0, -0.7); P.arm[1].rotation.set(0.6, 0, 0.7); }
   if (mode === 'flail') { P.arm[-1].rotation.set(Math.sin(t * 30) * 1.2, 0, -2 + Math.sin(t * 26) * 0.9); P.arm[1].rotation.set(Math.cos(t * 28) * 1.2, 0, 2 + Math.cos(t * 24) * 0.9); P.leg[-1].rotation.x = Math.sin(t * 22) * 0.6; P.leg[1].rotation.x = -Math.sin(t * 22) * 0.6; }
   if (mode === 'hit') body.rotation.z += Math.sin(t * 40) * 0.2;
-  P.tail.rotation.set(-0.15 + Math.sin(t * 4) * 0.08 - cr * 0.2, 0.7 + Math.sin(t * 3.1) * 0.25 + turn * 0.4, 0);
+  P.tail.rotation.set(-0.62 + Math.sin(t * 4) * 0.1 - cr * 0.2, 0.95 + Math.sin(t * 3.1) * 0.22 + turn * 0.4, 0);   // paddle tipped up + out so it reads from the street
   P.scarf.forEach((s, i) => { const k = (i + 1) / 6; s.position.x = 0.12 + Math.sin(t * 11 - i * 0.9) * 0.12 * k; s.position.y = 1.28 + Math.sin(t * 13 - i * 1.2) * 0.06 * k - 0.02 * i; s.rotation.y = Math.sin(t * 10 - i * 0.9) * 0.4; });
 }

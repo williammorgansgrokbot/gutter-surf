@@ -2,7 +2,8 @@
 import sys, json
 sys.path.insert(0, '/workspace/gutter-surf/tests')
 from shot import run
-OUT = '/workspace/gutter-surf/screenshots-review/wave/'
+import os
+OUT = os.environ.get('GS_OUT', '/workspace/gutter-surf/screenshots-review/wave/')
 def wf(pg, expr, t=60000): pg.wait_for_function(expr, timeout=t)
 def gt(pg, sec):
     t0 = pg.evaluate("__gs.p.t"); wf(pg, f"__gs.p.t>{t0 + sec}")
@@ -72,7 +73,7 @@ def s2(pg, tag, R):
     R['air_name'] = pg.evaluate("document.getElementById('trickName').textContent"); pg.screenshot(path=OUT + tag + '_06_air_trick.png')
     wf(pg, "__gs.p.state!=='air'"); gt(pg, 0.12)
     pg.screenshot(path=OUT + tag + '_07_air_landed_callout.png')
-    R['air_land'] = pg.evaluate("({st:__gs.p.state,call:document.getElementById('callout').textContent,trick:__gs.p.trick})")
+    R['air_land'] = pg.evaluate("({info:__gs.p.landInfo,st:__gs.p.state,call:document.getElementById('callout').textContent,trick:__gs.p.trick})")
     # --- tube: tuck in under the curl and stall with TRICK
     if R['air_land']['st'] != 'ride': wf(pg, "__gs.p.state==='ride'")
     pg.evaluate("(()=>{const p=__gs.p;p.x=__gs.World.curlX+3.2;p.v=0.42;p.th=0.03;p.thT=0;p.sp=__gs.World.waveV;p.invuln=0.3;p.hitT=0;})()")

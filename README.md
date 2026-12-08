@@ -19,3 +19,13 @@ Low side-on camera from the street: a curling gutter wave peels along a towering
 - Touch: BOARD PAD (lower-left) — two fingers, tail finger + nose finger tilt the board (up = climb face, down = drop); one-finger fallback = drag from pad center. TRICK button (lower-right): on face = lip slash / tube stall; in air = grab (flat), spin (tilt), flip (steep).
 - Keyboard: arrows/WASD steer, Space/J/K/Shift trick, Esc/P pause, Enter start. Gamepad: left stick/d-pad, A/X/RB trick, Start pause.
 - Tests: `python3 tests/wave.py m` (844x390 touch incl. CDP two-finger), `python3 tests/wave.py d` (1280x720 keyboard), `tests/wave_gamepad.py`, `tests/wave_streets.py`. Screenshots in screenshots-review/wave/.
+
+### wave-face fix pass (2026-12-08)
+- Bigger hero (HS 0.92 + closer camera, about 2x on screen at 844x390) with a clearer beaver silhouette: bigger ears, buck teeth that jut out, raised paddle tail.
+- Curling lip: rounded cubic curl with an inner fold for thickness, glassy fresnel/glint shader, foam and mist along the lip.
+- Board pad is smaller (204x96), semi-transparent while idle and has a larger invisible hit area. TRICK button 116px.
+- Curb texture is drawn on a canvas in code: cracks, moss, drip stains, wet waterline, form seams, chipped painted stripe. Drains are bigger, with a painted ring, a glow, and thinner spray nearby.
+- Air landings: auto-level assist near touchdown, wider clean window (~55 deg), SKETCHY landing tier before BAILED.
+- Coins are spinning 3D discs; litter is a tilted, tumbling card with a thick edge.
+- Old arcade high scores (`gs_hi`) are merged into `gs_hiw` once if `gs_hiw` doesn't exist yet.
+- `GS_OUT=/dir/ python3 tests/wave.py m` writes screenshots elsewhere.

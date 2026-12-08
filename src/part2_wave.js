@@ -1,5 +1,5 @@
 // ================= wave-face world: streets, the gutter wave, curb cliff, miniature props =================
-const HS = 0.6;                 // hero scale: a miniature surfer
+const HS = 0.92;                // hero scale: still miniature next to the curb, but the hero on screen
 const ZT = 2.5;                 // trough distance in front of the crest line (z)
 const CURB_Z = -3.2, CURB_H = 9.4, GUT_Z = 4.7;
 const NX = 150, X_BACK = 46, X_FWD = 70;     // wave mesh columns + span around the camera focus
@@ -48,18 +48,22 @@ varying float vFoam; varying float vV; varying vec2 vUv; varying float vDepth; v
 void main(){
   float v=clamp(vV,0.0,1.2);
   vec3 col = v<0.55 ? mix(cDeep,cMid,v/0.55) : mix(cMid,cLight,clamp((v-0.55)/0.45,0.0,1.0));
+  // glassy: fresnel from screen-space normal, light passing through the thin lip
+  vec3 n=normalize(cross(dFdx(vW),dFdy(vW))); vec3 vd=normalize(cameraPosition-vW); float ndv=abs(dot(n,vd));
+  float fr=pow(1.0-ndv,2.5);
+  col=mix(col,cLight*1.18+vec3(0.06,0.1,0.08),fr*0.55);
+  col+=vec3(0.18,0.28,0.24)*smoothstep(0.7,1.0,v)*(0.6+0.4*uLip);           // backlit glow just under the crest
   float s1=texture2D(map,vec2(vUv.x*0.55+vUv.y*0.9-uT*0.10, vUv.y*1.6-uT*0.55)).a;
   float s2=texture2D(map,vec2(vUv.x*1.3-vUv.y*0.4+uT*0.06, vUv.y*3.1-uT*1.1)).a;
   float streak=smoothstep(0.35,0.95,s1*0.65+s2*0.55);
-  col=mix(col,cLight*1.08,streak*0.45*(0.35+v));
-  float lipGlow=smoothstep(0.78,1.0,v)*(1.0-uLip);
-  col+=vec3(0.25,0.3,0.25)*lipGlow;
+  col=mix(col,cLight*1.08,streak*0.4*(0.35+v));
+  float gl=pow(max(0.0,dot(reflect(-vd,n),normalize(vec3(-0.3,0.8,0.5)))),24.0); col+=vec3(1.0,0.98,0.9)*gl*0.5;   // sun glint
   float f=clamp(vFoam,0.0,1.0); float fn=texture2D(map,vec2(vUv.x*2.1+uT*0.3,vUv.y*2.3-uT*0.9)).a;
   float foamA=smoothstep(0.15,0.75,f*(0.55+fn*0.7));
   vec3 foamCol=mix(cFoam*0.82,cFoam,fn);
   col=mix(col,foamCol,foamA);
   float fg=smoothstep(fogR.x,fogR.y,vDepth); col=mix(col,fogC,fg);
-  float a=mix(uOp,1.0,foamA*0.9);
+  float a=mix(uOp,1.0,clamp(foamA*0.9+fr*0.45*uLip,0.0,1.0));
   gl_FragColor=vec4(col,a);
 }`;
 function waveMat(S, op, lip) {
@@ -82,7 +86,8 @@ function gridMesh(rows, mat) {
   g.setIndex(idx); World.disposables.push(g);
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.userData.rows = rows; return m;
 }
-const MAIN_ROWS = 24, LIP_ROWS = 10, FP = {};
+const MAIN_ROWS = 24, LIP_OUT = 14, LIP_IN = 8, LIP_ROWS = LIP_OUT + LIP_IN, FP = {};
+const LP = {};
 function updateWave(cx) {
   const M = World.wave, L = World.lip, R = MAIN_ROWS;
   const P = M.geometry.attributes.position.array, U = M.geometry.attributes.uv.array, F = M.geometry.attributes.aFoam.array, V = M.geometry.attributes.aV.array;
@@ -103,14 +108,24 @@ function updateWave(cx) {
     }
     // flat gutter water in front (4 rows)
     for (let r = 1; r <= 4; r++) { const t = r / 4, z = ZT + (GUT_Z - ZT) * t; put(z, 0.02 * Math.sin(x * 0.9 + t * 5 + G.t * 3), -0.05 * t, Math.max(w.br * (1 - t) * 0.9, 0.25 * Math.max(0, Math.sin(x * 0.7 + t * 6 - G.t * 2)) * (1 - t)), -t * 0.5); }
-    // lip: bezier from crest throwing forward and down
+    // lip: soft rounded curl. outer skin (cubic bezier: crest -> forward -> over -> down), rounded tip, then an inner skin
+    // folding back under it, so the lip has thickness instead of a paper edge
     const c = w.c; let k2 = i * LIP_ROWS;
-    const ax = 0, ay = h, bz = c * 2.3, by = h + 0.28 * c, ez = c * 3.15, ey = h * (1 - 0.86 * c);
-    for (let r = 0; r < LIP_ROWS; r++) {
-      const s = r / (LIP_ROWS - 1), u = 1 - s;
-      const z = u * u * ax + 2 * u * s * bz + s * s * ez, y = u * u * ay + 2 * u * s * by + s * s * ey;
-      const wob = 0.06 * Math.sin(x * 3 + G.t * 9 + s * 4) * s * c;
-      P2[k2 * 3] = x; P2[k2 * 3 + 1] = y + wob; P2[k2 * 3 + 2] = z; U2[k2 * 2] = x * 0.09; U2[k2 * 2 + 1] = 1.4 + s * 1.2; F2[k2] = sstep(0.55, 1, s) * 1.1 + w.br * 0.8; V2[k2] = 1.0 - s * 0.25; k2++;
+    const y0 = h, z1 = c * 1.7, y1 = h + 0.55 * c, z2 = c * 3.3, y2 = h + 0.2 * c, z3 = c * 3.25, y3 = h * (1 - 0.84 * c);
+    const bez = (s) => { const u = 1 - s, a0 = u * u * u, a1 = 3 * u * u * s, a2 = 3 * u * s * s, a3 = s * s * s;
+      LP.z = a1 * z1 + a2 * z2 + a3 * z3; LP.y = a0 * y0 + a1 * y1 + a2 * y2 + a3 * y3;
+      const d0 = 3 * u * u, d1 = 6 * u * s, d2 = 3 * s * s; LP.tz = d0 * z1 + d1 * (z2 - z1) + d2 * (z3 - z2); LP.ty = d0 * (y1 - y0) + d1 * (y2 - y1) + d2 * (y3 - y2);
+      const tl = Math.hypot(LP.tz, LP.ty) || 1; LP.tz /= tl; LP.ty /= tl; };
+    const putL = (z, y, foam, vv, uvy) => { P2[k2 * 3] = x; P2[k2 * 3 + 1] = y; P2[k2 * 3 + 2] = z; U2[k2 * 2] = x * 0.09; U2[k2 * 2 + 1] = uvy; F2[k2] = foam; V2[k2] = vv; k2++; };
+    for (let r = 0; r < LIP_OUT; r++) {
+      const s = r / (LIP_OUT - 1); bez(s);
+      const wob = (0.05 * Math.sin(x * 3 + G.t * 9 + s * 4) + 0.03 * Math.sin(x * 7.3 - G.t * 13)) * s * c;
+      putL(LP.z, LP.y + wob, sstep(0.62, 1, s) * (0.9 + 0.3 * Math.sin(x * 5.1 + G.t * 7)) + w.br * 0.8, 1.0 - s * 0.12, 1.4 + s * 1.2);
+    }
+    for (let r = 1; r <= LIP_IN; r++) {
+      const s = 1 - (r / LIP_IN) * 0.7; bez(s);
+      const th = c * (0.08 + 0.42 * Math.sin(Math.min(1, (1 - s) / 0.7) * Math.PI * 0.5) * (1 - 0.6 * (1 - s))) * Math.min(1, (1 - s) * 6 + 0.25);
+      putL(LP.z + LP.ty * th, LP.y - LP.tz * th, sstep(0.85, 1, s) * 0.9 + w.br * 0.6, 0.55 + 0.35 * s, 2.6 + (1 - s) * 0.8);
     }
   }
   for (const m of [M, L]) { const a = m.geometry.attributes; a.position.needsUpdate = a.uv.needsUpdate = a.aFoam.needsUpdate = a.aV.needsUpdate = true; }
@@ -136,6 +151,40 @@ function layoutItems(S) {
   return out;
 }
 
+// hand-painted curb concrete: speckle, form seams, cracks, drip stains, wet waterline, moss, chipped painted stripe
+function curbTexture(S, seed) {
+  const W = 1024, H = 440, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), rnd = mulberry(seed);
+  const base = new THREE.Color(S.curbC), hex = (col, a) => `rgba(${col.r * 255 | 0},${col.g * 255 | 0},${col.b * 255 | 0},${a})`;
+  const g0 = x.createLinearGradient(0, 0, 0, H); g0.addColorStop(0, hex(base.clone().multiplyScalar(1.04), 1)); g0.addColorStop(0.6, hex(base, 1)); g0.addColorStop(1, hex(base.clone().multiplyScalar(0.8), 1));
+  x.fillStyle = g0; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 9000; i++) { const v = rnd(); x.fillStyle = v < 0.5 ? `rgba(40,36,48,${0.05 + rnd() * 0.12})` : `rgba(255,255,250,${0.05 + rnd() * 0.15})`; const r = 0.6 + rnd() * 2.2; x.fillRect(rnd() * W, rnd() * H, r, r); }
+  for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(${rnd() < 0.5 ? '70,64,60' : '255,250,235'},${0.04 + rnd() * 0.06})`; x.beginPath(); x.ellipse(rnd() * W, rnd() * H, 20 + rnd() * 70, 10 + rnd() * 40, rnd() * 3, 0, 7); x.fill(); }   // worn patches
+  for (let i = 0; i < 26; i++) { const px = rnd() * W, len = 60 + rnd() * 260, w = 4 + rnd() * 14; const gr = x.createLinearGradient(0, 70, 0, 70 + len); const rust = rnd() < 0.4;   // drip stains under the lip
+    gr.addColorStop(0, rust ? 'rgba(140,80,40,0.28)' : 'rgba(40,40,50,0.24)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(px, 70, w, len); }
+  const wl = x.createLinearGradient(0, H * 0.58, 0, H); wl.addColorStop(0, 'rgba(30,40,60,0)'); wl.addColorStop(0.25, 'rgba(30,40,60,0.22)'); wl.addColorStop(1, 'rgba(20,30,40,0.5)'); x.fillStyle = wl; x.fillRect(0, H * 0.58, W, H);   // wet waterline
+  x.strokeStyle = 'rgba(255,255,255,0.35)'; x.lineWidth = 2; x.beginPath(); for (let px = 0; px <= W; px += 8) x.lineTo(px, H * 0.6 + Math.sin(px * 0.03) * 6 + Math.sin(px * 0.11) * 3); x.stroke();   // scum line
+  for (const jx of [0, W / 2]) { x.fillStyle = 'rgba(30,26,40,0.55)'; x.fillRect(jx, 0, 5, H); x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(jx + 5, 0, 2, H); }   // form seams (tile at the edges)
+  for (let i = 0; i < 7; i++) {   // cracks: wandering forks
+    let px = 40 + rnd() * (W - 80), py = 60 + rnd() * 120; const pts = [[px, py]];
+    for (let k = 0; k < 18; k++) { px += (rnd() - 0.5) * 26; py += 8 + rnd() * 14; pts.push([px, py]); if (py > H) break; }
+    for (const [col, off, lw] of [['rgba(255,255,255,0.4)', 1.5, 1.5], ['rgba(28,22,34,0.75)', 0, 2.2]]) { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); pts.forEach(([a, b], j) => j ? x.lineTo(a + off, b + off) : x.moveTo(a + off, b + off)); x.stroke(); }
+    const [fx, fy] = pts[(pts.length / 2) | 0]; x.strokeStyle = 'rgba(28,22,34,0.6)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(fx, fy); x.lineTo(fx + (rnd() - 0.5) * 80, fy + 30 + rnd() * 40); x.stroke();
+    x.fillStyle = 'rgba(80,150,60,0.55)'; for (let k = 0; k < 14; k++) { const [a, b] = pts[(rnd() * pts.length) | 0]; x.beginPath(); x.arc(a + (rnd() - 0.5) * 8, b, 2 + rnd() * 4, 0, 7); x.fill(); }   // moss in the crack
+  }
+  for (let i = 0; i < 46; i++) {   // moss clumps along the waterline + base
+    const px = rnd() * W, py = H * (0.62 + rnd() * 0.36), r = 8 + rnd() * 26; const gm = x.createRadialGradient(px, py, 1, px, py, r);
+    gm.addColorStop(0, `rgba(${70 + rnd() * 40 | 0},${130 + rnd() * 50 | 0},50,0.75)`); gm.addColorStop(0.7, 'rgba(60,120,50,0.35)'); gm.addColorStop(1, 'rgba(60,120,50,0)'); x.fillStyle = gm; x.beginPath(); x.ellipse(px, py, r * 1.6, r, 0, 0, 7); x.fill();
+    x.fillStyle = 'rgba(170,220,90,0.6)'; for (let k = 0; k < 6; k++) { x.beginPath(); x.arc(px + (rnd() - 0.5) * r * 2, py + (rnd() - 0.5) * r, 1.5 + rnd() * 2.5, 0, 7); x.fill(); }
+  }
+  // painted curb stripe along the top, chipped + scuffed
+  const pc = new THREE.Color(S.paint); x.fillStyle = hex(pc, 0.95); x.fillRect(0, 6, W, 62);
+  x.fillStyle = hex(pc.clone().multiplyScalar(1.15), 0.5); x.fillRect(0, 8, W, 10);
+  for (let i = 0; i < 60; i++) { x.fillStyle = hex(base.clone().multiplyScalar(0.92 + rnd() * 0.1), 1); x.beginPath(); const px = rnd() * W, py = 6 + rnd() * 62; for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28, r = (3 + rnd() * 12) * (k % 2 ? 0.6 : 1); x.lineTo(px + Math.cos(a) * r * 1.6, py + Math.sin(a) * r); } x.fill(); }
+  for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(60,40,30,0.18)'; x.fillRect(rnd() * W, 6 + rnd() * 62, 10 + rnd() * 40, 1.5); }
+  x.fillStyle = 'rgba(30,26,40,0.35)'; x.fillRect(0, 68, W, 4);
+  const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; World.disposables.push(t); return t;
+}
+
 function buildWorld(scene, idx) {
   if (World.group) { scene.remove(World.group); World.disposables.forEach(d => d.dispose && d.dispose()); }
   World.disposables = []; World.items = []; World.deco = []; World.swirls = []; World.lamps = []; World.checks = [];
@@ -150,15 +199,13 @@ function buildWorld(scene, idx) {
   const back = new THREE.DirectionalLight(S.rimC, 0.5); back.position.set(4, 6, -10); g.add(back);
   // the wave
   World.wave = gridMesh(MAIN_ROWS, waveMat(S, 1, false)); g.add(World.wave);
-  World.lip = gridMesh(LIP_ROWS, waveMat(S, 0.62, true)); World.lip.renderOrder = 3; g.add(World.lip);
+  World.lip = gridMesh(LIP_ROWS, waveMat(S, 0.5, true)); World.lip.renderOrder = 3; g.add(World.lip);
   const LEN = S.len + 400, XC = S.len / 2;
   // curb cliff: towering concrete wall with painted top edge
-  const curbTex = tileTex('concrete', LEN / 9, 1.1);
-  const curb = new THREE.Mesh(new THREE.BoxGeometry(LEN, CURB_H, 3), toon(S.curbC, curbTex, 0.6)); curb.position.set(XC, CURB_H / 2 - 0.4, CURB_Z - 1.5); g.add(curb); World.disposables.push(curb.geometry);
-  const lipC = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, LEN, 12, 1), toon(S.curbC, null, 0.8)); lipC.rotation.z = Math.PI / 2; lipC.position.set(XC, CURB_H - 1.1, CURB_Z - 0.62); g.add(lipC); World.disposables.push(lipC.geometry);
-  for (let x = -60; x < S.len + 200; x += 26 + rnd() * 30) {     // painted curb sections
-    const w = 10 + rnd() * 14, pm = new THREE.Mesh(new THREE.BoxGeometry(w, 2.0, 0.06), toon(S.paint, null, 0.4)); pm.position.set(x + w / 2, CURB_H - 1.45, CURB_Z + 0.03); g.add(pm); World.disposables.push(pm.geometry);
-  }
+  const curbTex = curbTexture(S, 500 + idx * 31); curbTex.repeat.set(LEN / 22, 1);
+  const curbTop = new THREE.Mesh(new THREE.BoxGeometry(LEN, CURB_H, 3), [toon(S.curbC, tileTex('concrete', LEN / 9, 1.1), 0.6), toon(S.curbC, tileTex('concrete', LEN / 9, 1.1), 0.6), toon(S.curbC, tileTex('concrete', LEN / 9, 0.3), 0.6), toon(S.curbC, null, 0.6), toon(0xffffff, curbTex, 0.5), toon(S.curbC, null, 0.6)]);
+  curbTop.position.set(XC, CURB_H / 2 - 0.4, CURB_Z - 1.5); g.add(curbTop); World.disposables.push(curbTop.geometry);
+  const lipC = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, LEN, 14, 1), toon(S.paint, null, 0.8)); lipC.rotation.z = Math.PI / 2; lipC.position.set(XC, CURB_H - 1.1, CURB_Z - 0.62); g.add(lipC); World.disposables.push(lipC.geometry);
   // sidewalk slab + giant world above the curb
   const walk = new THREE.Mesh(new THREE.PlaneGeometry(LEN, 40), toon(0xffffff, tileTex('paver', LEN / 8, 40 / 8), 0.2)); walk.rotation.x = -Math.PI / 2; walk.position.set(XC, CURB_H - 0.4, CURB_Z - 22); g.add(walk); World.disposables.push(walk.geometry);
   const giants = [['hydrant', 14, 26], ['mailbox', 13, 32], ['trash', 12, 20], ['bush', 30, 22], ['fence', 40, 26]];
@@ -182,8 +229,10 @@ function buildWorld(scene, idx) {
   const rimG = new THREE.ShapeGeometry((() => { const s = new THREE.Shape(); s.moveTo(-4.3, 0); s.lineTo(-4.3, 1.6); s.absarc(-2.0, 1.6, 2.3, Math.PI, Math.PI / 2, true); s.lineTo(2.0, 3.9); s.absarc(2.0, 1.6, 2.3, Math.PI / 2, 0, true); s.lineTo(4.3, 0); return s; })(), 12); World.disposables.push(rimG);
   const barG = new THREE.BoxGeometry(0.22, 3.3, 0.25); World.disposables.push(barG);
   for (const d of World.drains) {
-    const grp = new THREE.Group(); grp.position.set(d.x, -0.1, CURB_Z + 0.04); g.add(grp);
-    const rim = new THREE.Mesh(rimG, toon(0x5a5a66, null, 0.6)); rim.position.z = -0.01; grp.add(rim);
+    const grp = new THREE.Group(); grp.position.set(d.x, -0.1, CURB_Z + 0.04); grp.scale.setScalar(1.2); g.add(grp);
+    const ring = new THREE.Mesh(rimG, new THREE.MeshBasicMaterial({ color: S.paint })); ring.scale.setScalar(1.12); ring.position.z = -0.02; grp.add(ring); World.disposables.push(ring.material);
+    const rim = new THREE.Mesh(rimG, toon(0x4a4a58, null, 0.9)); rim.position.z = -0.01; grp.add(rim);
+    const deep = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.6), addMat('glow', S.night ? 0x60ffd0 : 0x30a0ff, 0.45)); deep.position.set(0, 1.2, 0.05); deep.renderOrder = 5; grp.add(deep); World.disposables.push(deep.geometry);
     grp.add(new THREE.Mesh(holeG, holeM));
     for (let k = -3; k <= 3; k++) { const b = new THREE.Mesh(barG, toon(0x3a3a48, null, 0.8)); b.position.set(k * 1.0, 1.55, 0.12); grp.add(b); }
     const sw1 = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ map: TEX.vortex, transparent: true, depthWrite: false, opacity: 0.9 }));
@@ -198,13 +247,23 @@ function buildWorld(scene, idx) {
   const chk = new THREE.Mesh(new THREE.BoxGeometry(1.2, CURB_H, 0.1), new THREE.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 16; c.height = 128; const x = c.getContext('2d'); for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#111' : '#fff'; x.fillRect(i % 2 ? 0 : 8, i * 8, 8, 8); x.fillStyle = i % 2 ? '#fff' : '#111'; x.fillRect(i % 2 ? 8 : 0, i * 8, 8, 8); } const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace; return t; })() }));
   chk.position.set(S.len + 8, CURB_H / 2 - 0.4, CURB_Z + 0.06); g.add(chk); World.disposables.push(chk.geometry, chk.material);
   // items riding in the wave
+  const coinTex = TEX.coin; const COIN_G = new THREE.CylinderGeometry(0.36, 0.36, 0.1, 22); World.disposables.push(COIN_G);
+  var COIN_M = [toon(0xffb820, null, 1.2), new THREE.MeshBasicMaterial({ map: coinTex, transparent: true, alphaTest: 0.3 }), new THREE.MeshBasicMaterial({ map: coinTex, transparent: true, alphaTest: 0.3 })]; COIN_M.forEach(m => World.disposables.push(m));
   const ITEM = { coin: ['coin', 0.75, 0.75], acoin: ['coin', 0.75, 0.75], leaf: ['leaf1', 1.6, 1.3], cap: ['cap', 1.0, 1.0], stick: ['stick', 2.4, 0.9], wrapper: ['wrapper', 1.5, 1.1] };
   for (const [t, x, v] of layoutItems(S)) {
     const [tex, w, hh] = ITEM[t]; const texName = t === 'leaf' ? ['leaf1', 'leaf2', 'leaf3', 'leaf4'][(rnd() * 4) | 0] : tex;
-    const sm = new THREE.SpriteMaterial({ map: TEX[texName], transparent: true, alphaTest: 0.3, color: S.night ? 0xc8c8ff : 0xffffff }); World.disposables.push(sm);
-    const sp = new THREE.Sprite(sm); sp.scale.set(w, hh, 1); sp.renderOrder = 4; g.add(sp);
+    let sp; const tint = S.night ? 0xc8c8ff : 0xffffff;
+    if (t === 'coin' || t === 'acoin') {
+      sp = new THREE.Mesh(COIN_G, COIN_M);
+    } else {   // litter: textured card with a darker offset back layer (reads as thickness) that tumbles + tilts on the face
+      sp = new THREE.Group(); const pg = new THREE.PlaneGeometry(w, hh); World.disposables.push(pg);
+      const front = new THREE.Mesh(pg, spriteMat(texName, tint)); sp.add(front);
+      for (let k = 1; k <= 3; k++) { const b = new THREE.Mesh(pg, spriteMat(texName, new THREE.Color(tint).multiplyScalar(0.5 - k * 0.08).getHex())); b.position.z = -0.035 * k; sp.add(b); }
+      const sh = new THREE.Mesh(new THREE.CircleGeometry(w * 0.42, 16), new THREE.MeshBasicMaterial({ color: 0x002030, transparent: true, opacity: 0.25, depthWrite: false })); sh.position.set(0, -hh * 0.42, -0.12); sh.rotation.x = -1.2; sh.scale.y = 0.45; sp.add(sh); World.disposables.push(sh.geometry, sh.material);
+    }
+    sp.renderOrder = 4; g.add(sp);
     const it = { t, x, v, alive: true, mesh: sp, pick: t === 'coin' || t === 'acoin', air: t === 'acoin', ph: rnd() * 6.28, w, hh, rot: rnd() * 6 };
-    if (it.pick) { const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xffd34d, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.7 })); halo.scale.set(1.8, 1.8, 1); sp.add(halo); World.disposables.push(halo.material); halo.scale.set(2.4, 2.4, 1); }
+    if (it.pick) { sp.rotation.x = Math.PI / 2; const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.glow, color: 0xffd34d, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.7 })); halo.scale.set(1.8, 1.8, 1); sp.add(halo); World.disposables.push(halo.material); halo.scale.set(2.4, 2.4, 1); }
     World.items.push(it);
   }
   // night streetlights (giant poles beyond the curb) + fireflies; rain streaks
