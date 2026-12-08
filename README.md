@@ -12,3 +12,10 @@ iPhone-landscape first, with touch, keyboard and gamepad controls.
 - Audio: all original, synthesized live with WebAudio (music, SFX, "announcer" formant shouts).
 - Fonts (subset, embedded): Titan One, Bungee, Press Start 2P — all SIL Open Font License 1.1.
 - Private until Bill says "push". GitHub Pages is NOT enabled.
+
+## wave-face branch (redesign, not live)
+Low side-on camera from the street: a curling gutter wave peels along a towering curb; tiny beaver surfs the face.
+- Build: `python3 build.py` (concats src/part1_core.js, part2_hero.js, part2_wave.js, part3_wave.js into index.html; expects Three r160 at vendor/three-r160.min.js — `npm pack three@0.160.0`, gitignored).
+- Touch: BOARD PAD (lower-left) — two fingers, tail finger + nose finger tilt the board (up = climb face, down = drop); one-finger fallback = drag from pad center. TRICK button (lower-right): on face = lip slash / tube stall; in air = grab (flat), spin (tilt), flip (steep).
+- Keyboard: arrows/WASD steer, Space/J/K/Shift trick, Esc/P pause, Enter start. Gamepad: left stick/d-pad, A/X/RB trick, Start pause.
+- Tests: `python3 tests/wave.py m` (844x390 touch incl. CDP two-finger), `python3 tests/wave.py d` (1280x720 keyboard), `tests/wave_gamepad.py`, `tests/wave_streets.py`. Screenshots in screenshots-review/wave/.
