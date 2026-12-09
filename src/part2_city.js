@@ -104,7 +104,7 @@ function skyLayer(g, S) {
   const clouds = quads(L, cl, bmat(cloudC, { map: cloudT, transparent: true, depthWrite: false, opacity: S.night ? 0.35 : 0.85 })); clouds.renderOrder = -5;
   World.cloudMesh = clouds;
   // sun / moon disc + glow
-  const disc = S.tod === 'night' ? [0xfff4e0, 60, 250, 30] : S.tod === 'sunset' ? [0xffe080, 330, 175, 60] : S.tod === 'golden' ? [0xfff0b0, 340, 300, 55] : [0xffffff, 380, 400, 45];
+  const disc = S.tod === 'night' ? [0xfff4e0, 60, 250, 30] : S.tod === 'sunset' ? [0xffe080, 40, 150, 55] : S.tod === 'golden' ? [0xfff0b0, 340, 300, 55] : [0xffffff, 380, 400, 45];
   const glow = new THREE.Mesh(geo(new THREE.PlaneGeometry(disc[3] * 6, disc[3] * 6)), bmat(disc[0], { map: TEX.glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 })); glow.position.set(disc[1], disc[2], z - 20); glow.renderOrder = -6; L.add(glow);
   const d = mesh(L, new THREE.CircleGeometry(disc[3], 32), bmat(disc[0], { transparent: true, depthWrite: false })); d.position.set(disc[1], disc[2], z - 10); d.renderOrder = -6;
   if (S.night) {   // stars
@@ -120,15 +120,14 @@ function skyLayer(g, S) {
 function cityHonolulu(g, S, rnd) {
   const B = cityLayer(g, 0.86, 'landmarks');
   // Diamond Head: long tuff-cone ridge with a jagged crater rim and erosion grooves
-  ridge(B, [[-300, 0], [-240, 22], [-180, 52], [-130, 84], [-104, 100], [-86, 94], [-66, 106], [-40, 98], [-16, 112], [8, 104], [34, 118], [58, 108], [80, 112], [104, 90], [140, 58], [190, 30], [260, 10], [320, 0]].map(([a, b]) => [a * 1.0, b * 1.15]), 30, 20, -380, 40, hz(0x8a9a5a, S, 0.35), hz(0x6a5a3a, S, 0.45), true);
+  ridge(B, [[-300, 0], [-240, 22], [-180, 52], [-130, 84], [-104, 100], [-86, 94], [-66, 106], [-40, 98], [-16, 112], [8, 104], [34, 118], [58, 108], [80, 112], [104, 90], [140, 58], [190, 30], [260, 10], [320, 0]].map(([a, b]) => [a * 0.9, b * 1.3]), 190, 20, -380, 40, hz(0x8a9a5a, S, 0.35), hz(0x6a5a3a, S, 0.45), true);
   ridge(B, [[-420, 0], [-330, 40], [-250, 60], [-170, 52], [-80, 70], [0, 58], [90, 74], [200, 50], [320, 64], [420, 30], [500, 0]], 0, 10, -470, 20, hz(0x6a7aa8, S, 0.55), hz(0x8a7a9a, S, 0.6), false);
   // beach hotel strip
-  const M = cityLayer(g, 0.45, 'mid'), hm = tmat(0xffffff, winTex('hotel'), 0.4), list = [];
-  for (let x = -160; x < S.len * 0.55 + 260; x += 22 + rnd() * 18) list.push([x, 0, -110 - rnd() * 30, 14 + rnd() * 10, 20 + rnd() * 26, 12, hz([0xffffff, 0xfff0e0, 0xffe8d8, 0xe8f8ff][(rnd() * 4) | 0], S, 0.25)]);
-  boxes(M, list, hm);
+  const M = cityLayer(g, 0.45, 'mid');
+  skyline(M, S, rnd, { tex: ['hotel', 'apt'], colors: [0xffffff, 0xfff0e0, 0xffe8d8, 0xe8f8ff, 0xffe0c8], z: [-108, 30], w: [10, 12], h: [16, 26], accent: 0.12, haze: 0.25 });
   const pl = []; for (let x = -160; x < S.len * 0.55 + 260; x += 9 + rnd() * 10) pl.push([x, 2, -80 - rnd() * 16, 26 + rnd() * 16, rnd() * 6]);
   palms(M, pl, S, 0.15);
-  const F = cityLayer(g, 0, 'fore'); const fp = []; for (let x = -40; x < S.len + 120; x += 34 + rnd() * 30) fp.push([x, CURB_H - 0.5, -16 - rnd() * 6, 15 + rnd() * 6, rnd() * 6]); palms(F, fp, S, 0);
+  const F = cityLayer(g, 0, 'fore'); const fp = []; for (let x = -40; x < S.len + 120; x += 34 + rnd() * 30) fp.push([x, CURB_H - 0.5, -30 - rnd() * 6, 13 + rnd() * 4, rnd() * 6]); palms(F, fp, S, 0);
 }
 function citySydney(g, S, rnd) {
   const B = cityLayer(g, 0.86, 'landmarks');
@@ -152,9 +151,18 @@ function citySydney(g, S, rnd) {
   mesh(br, new THREE.BoxGeometry(L * 2 + 120, 5, 16), steel, 0, 34, 0);
   for (const sx of [-1, 1]) mesh(br, new THREE.BoxGeometry(16, 58, 20), tmat(hz(0xd8c098, S, 0.2), null, 0.4), sx * (L + 10), 29, 0);
   // city towers between
-  const M = cityLayer(g, 0.45, 'mid'), list = [];
-  for (let x = -160; x < S.len * 0.55 + 260; x += 18 + rnd() * 16) list.push([x, 0, -100 - rnd() * 40, 12 + rnd() * 10, 14 + rnd() * 30, 12, hz([0xffffff, 0xe0f0ff, 0xd0e8ff][(rnd() * 3) | 0], S, 0.2)]);
-  boxes(M, list, tmat(0xffffff, winTex('glass'), 0.6));
+  const M = cityLayer(g, 0.45, 'mid');
+  skyline(M, S, rnd, { tex: ['glass', 'office'], colors: [0xffffff, 0xe0f0ff, 0xd0e8ff, 0xf0e8d8], z: [-100, 40], w: [9, 12], h: [14, 30], accent: 0.14 });
+  // needle tower accent (generic observation spire)
+  const nd = new THREE.Group(); nd.position.set(150, 0, -125); M.add(nd); mesh(nd, new THREE.CylinderGeometry(0.8, 1.2, 70, 8), tmat(hz(0xd8d8e0, S, 0.2), null, 0.6), 0, 35, 0); mesh(nd, new THREE.CylinderGeometry(5, 4, 7, 12), tmat(hz(0xffd23a, S, 0.2), null, 0.8), 0, 64, 0); mesh(nd, new THREE.CylinderGeometry(0.3, 0.3, 14, 4), bmat(0xffffff), 0, 74, 0);
+  // fore: sandstone harbour balustrade, heritage lamps, round-canopy fig trees
+  const F = cityLayer(g, 0, 'fore'), bal = [], lampP = [];
+  for (let x = -40; x < S.len + 120; x += 4) bal.push([x, CURB_H - 0.5, -9, 0.9, 2.2, 0.9, hz(0xe8cf9a, S, 0)]);
+  bal.push([S.len / 2, CURB_H + 1.7, -9, S.len + 160, 0.7, 1.4, hz(0xd8b880, S, 0)]);
+  boxes(F, bal, tmat(0xffffff, null, 0.5));
+  for (let x = 10; x < S.len + 100; x += 46) lampP.push([x, CURB_H - 0.5, -20, 0.7, 14, 0.7, 0x2a3a4a], [x, CURB_H + 13.5, -20, 2.2, 2.6, 2.2, 0xfff4c0]);
+  boxes(F, lampP, tmat(0xffffff, null, 0.6));
+  const ft = []; for (let x = -20; x < S.len + 120; x += 38 + rnd() * 26) ft.push([x, CURB_H - 0.5, -40 - rnd() * 6, 10 + rnd() * 3]); trees(F, ft, S, 0.08);
   const tr = []; for (let x = -160; x < S.len * 0.55 + 260; x += 14 + rnd() * 14) tr.push([x, 2, -82 - rnd() * 10, 16 + rnd() * 8, rnd() * 6]);
   palms(M, tr, S, 0.1);
 }
@@ -177,12 +185,11 @@ function cityLA(g, S, rnd) {
   const co = []; for (let i = 0; i <= 30; i++) { const u = i / 30; co.push(new THREE.Vector3(60 + u * 80, 6 + 18 * Math.abs(Math.sin(u * Math.PI * 2)) , 0)); }
   mesh(pier, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(co), 60, 1.1, 5), bmat(hz(0xff5a4a, S, 0.15)));
   // palm-lined boulevard: rows of tall skinny palms over low buildings
-  const M = cityLayer(g, 0.45, 'mid'), list = [];
-  for (let x = -160; x < S.len * 0.55 + 260; x += 20 + rnd() * 14) list.push([x, 0, -110 - rnd() * 20, 16 + rnd() * 12, 12 + rnd() * 12, 12, hz([0xfff0d8, 0xffe0c0, 0xf8f0ff, 0xffd8d0][(rnd() * 4) | 0], S, 0.2)]);
-  boxes(M, list, tmat(0xffffff, winTex('apt'), 0.4));
+  const M = cityLayer(g, 0.45, 'mid');
+  skyline(M, S, rnd, { tex: ['apt', 'office'], colors: [0xfff0d8, 0xffe0c0, 0xf8f0ff, 0xffd8d0, 0xe0f0e8], z: [-110, 20], w: [12, 14], h: [10, 14], accent: 0.08 });
   const pl = []; for (let x = -160; x < S.len * 0.55 + 260; x += 11) { pl.push([x, 2, -88, 40 + rnd() * 8, rnd() * 6]); }
   palms(M, pl, S, 0.12);
-  const F = cityLayer(g, 0, 'fore'); const fp = []; for (let x = -40; x < S.len + 120; x += 30) fp.push([x, CURB_H - 0.5, -18, 22 + rnd() * 3, rnd() * 6]); palms(F, fp, S, 0);
+  const F = cityLayer(g, 0, 'fore'); const fp = []; for (let x = -40; x < S.len + 120; x += 30) fp.push([x, CURB_H - 0.5, -32, 17 + rnd() * 3, rnd() * 6]); palms(F, fp, S, 0);
 }
 function cityRio(g, S, rnd) {
   const B = cityLayer(g, 0.86, 'landmarks');
@@ -198,12 +205,11 @@ function cityRio(g, S, rnd) {
   const car = mesh(B, new THREE.BoxGeometry(6, 5, 5), bmat(0xff6a3a)); World.cable = { o: car, a: [180, 80, -330], b: [290, 152, -340] };
   // bay water band + beachfront apartment blocks + palms
   const water = mesh(B, new THREE.PlaneGeometry(1600, 40), bmat(hz(0x1aa8c8, S, 0.25))); water.position.set(0, 20, -320);
-  const M = cityLayer(g, 0.45, 'mid'), list = [];
-  for (let x = -160; x < S.len * 0.55 + 260; x += 16 + rnd() * 10) list.push([x, 0, -110 - rnd() * 25, 12 + rnd() * 8, 14 + rnd() * 22, 12, hz([0xffffff, 0xfff4d8, 0xd8f4ff, 0xffe0e8, 0xe8ffd8][(rnd() * 5) | 0], S, 0.2)]);
-  boxes(M, list, tmat(0xffffff, winTex('apt'), 0.4));
+  const M = cityLayer(g, 0.45, 'mid');
+  skyline(M, S, rnd, { tex: ['apt', 'hotel'], colors: [0xffffff, 0xfff4d8, 0xd8f4ff, 0xffe0e8, 0xe8ffd8], z: [-110, 25], w: [9, 9], h: [14, 22], accent: 0.1 });
   const pl = []; for (let x = -160; x < S.len * 0.55 + 260; x += 10 + rnd() * 8) pl.push([x, 2, -84 - rnd() * 8, 24 + rnd() * 12, rnd() * 6]);
   palms(M, pl, S, 0.12);
-  const F = cityLayer(g, 0, 'fore'); const fp = []; for (let x = -40; x < S.len + 120; x += 40 + rnd() * 30) fp.push([x, CURB_H - 0.5, -16 - rnd() * 6, 15 + rnd() * 5, rnd() * 6]); palms(F, fp, S, 0);
+  const F = cityLayer(g, 0, 'fore'); const fp = []; for (let x = -40; x < S.len + 120; x += 40 + rnd() * 30) fp.push([x, CURB_H - 0.5, -30 - rnd() * 6, 13 + rnd() * 4, rnd() * 6]); palms(F, fp, S, 0);
 }
 function cityTokyo(g, S, rnd) {
   const B = cityLayer(g, 0.86, 'landmarks');
@@ -235,25 +241,74 @@ function cityTokyo(g, S, rnd) {
       c.lineWidth = 6; c.lineCap = 'round'; for (let k = 0; k < 5; k++) { const gy = oy + 30 + k * 44; c.beginPath(); const t = (r() * 4) | 0; if (t === 0) { c.moveTo(ox + 34, gy); c.lineTo(ox + 94, gy); c.moveTo(ox + 64, gy - 12); c.lineTo(ox + 64, gy + 16); } else if (t === 1) { c.arc(ox + 64, gy + 4, 14, 0, Math.PI * 1.6); } else if (t === 2) { c.moveTo(ox + 36, gy - 10); c.lineTo(ox + 60, gy + 14); c.lineTo(ox + 92, gy - 10); } else { c.rect(ox + 44, gy - 10, 40, 24); c.moveTo(ox + 44, gy + 2); c.lineTo(ox + 84, gy + 2); } c.stroke(); } c.shadowBlur = 0; }
   });
   const sm = quads(M, signs, bmat(0xffffff, { map: atlas, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); sm.renderOrder = 2; World.neon = sm;
-  // scramble crossing: raked painted plaza in front of the neon street (storybook tilt so it reads from street level)
-  const cr = cTex(512, 256, (c, W, H) => { c.fillStyle = '#2a2a40'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgba(255,255,255,.9)';
-    const band = (x0, y0, x1, y1) => { const n = 12; for (let i = 0; i < n; i++) { const t = i / n, t2 = (i + 0.55) / n; c.beginPath(); const ax = x0 + (x1 - x0) * t, ay = y0 + (y1 - y0) * t, bx = x0 + (x1 - x0) * t2, by = y0 + (y1 - y0) * t2, nx = -(y1 - y0), ny = x1 - x0, L = Math.hypot(nx, ny) / 14; c.moveTo(ax - nx / L, ay - ny / L); c.lineTo(ax + nx / L, ay + ny / L); c.lineTo(bx + nx / L, by + ny / L); c.lineTo(bx - nx / L, by - ny / L); c.fill(); } };
-    band(40, 30, 470, 226); band(40, 226, 470, 30); band(20, 128, 492, 128); band(256, 10, 256, 246);
-    const r = mulberry(5); for (let i = 0; i < 140; i++) { c.fillStyle = ['#ff6aa8', '#ffe04a', '#6ae0ff', '#ffffff', '#ff8a4a'][(r() * 5) | 0]; c.beginPath(); c.arc(r() * W, r() * H, 3, 0, 7); c.fill(); } });
-  const plaza = mesh(M, new THREE.PlaneGeometry(110, 46), bmat(0xffffff, { map: cr })); plaza.position.set(S.len * 0.25, 8, -78); plaza.rotation.x = -1.12;
-  const plaza2 = mesh(M, new THREE.PlaneGeometry(110, 46), bmat(0xffffff, { map: cr })); plaza2.position.set(40, 8, -78); plaza2.rotation.x = -1.12;
+  roofKit(M, list, S, rnd);
+  // scramble crossing as real geometry: asphalt slab, raised corner kerbs, 3D zebra bars (4 sides + both diagonals),
+  // signal poles with lit heads and an instanced crowd that walks the diagonals; tilted toward the street for a storybook read
+  World.peds = [];
+  const crossing = (cx) => {
+    const X = new THREE.Group(); X.position.set(cx, 15, -78); X.rotation.x = 0.78; M.add(X);
+    mesh(X, new THREE.BoxGeometry(96, 1, 52), bmat(0x3a3a5c), 0, -0.5, 0); const sheen = mesh(X, new THREE.PlaneGeometry(90, 48), bmat(0xff5ad0, { map: TEX.glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.25 }), 0, 0.05, 0); sheen.rotation.x = -Math.PI / 2;
+    const kerb = []; for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) kerb.push([sx * 40, 0, sz * 21, 16, 1.4, 10, 0x8a8aa8]); boxes(X, kerb, tmat(0xffffff, null, 0.4));
+    const bars = [], line = (x0, z0, x1, z1, n) => { const ang = Math.atan2(z1 - z0, x1 - x0); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; bars.push([x0 + (x1 - x0) * t, 0, z0 + (z1 - z0) * t, 1.5, 0.22, 6, 0xf4f4ff, -ang]); } };
+    line(-28, -16, 28, -16, 14); line(-28, 16, 28, 16, 14); line(-30, -12, -30, 12, 7); line(30, -12, 30, 12, 7); line(-24, -12, 24, 12, 14); line(-24, 12, 24, -12, 14);
+    boxes(X, bars, bmat(0xffffff));
+    const poles = [], heads = []; for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { poles.push([sx * 34, 0, sz * 17, 0.6, 12, 0.6, 0x3a3a4a]); heads.push([sx * 34, 11, sz * 17 + 0.5, 1.6, 2.4, 0.8, sx * sz > 0 ? 0x4aff9a : 0xff4a6a]); }
+    boxes(X, poles, tmat(0xffffff, null, 0.4)); boxes(X, heads, bmat(0xffffff));
+    const N = 46, pg = geo(new THREE.CapsuleGeometry(0.7, 1.8, 2, 6)); pg.translate(0, 1.6, 0);
+    const im = new THREE.InstancedMesh(pg, tmat(0xffffff, null, 1.0), N); im.frustumCulled = false; X.add(im);
+    const peds = []; for (let i = 0; i < N; i++) { const d = i % 4, ph = rnd(); peds.push({ d, ph, sp: 0.04 + rnd() * 0.04, off: (rnd() - 0.5) * 6 }); im.setColorAt(i, _c3.set([0xff6aa8, 0xffe04a, 0x6ae0ff, 0xffffff, 0xff8a4a, 0x9a7aff][(rnd() * 6) | 0])); }
+    World.peds.push({ im, peds });
+  };
+  crossing(60); crossing(300); crossing(540);
   const F = cityLayer(g, 0, 'fore'), lamps = [];
   for (let x = 20; x < S.len + 100; x += 60) lamps.push([x, CURB_H - 0.5, -14, 1.2, 30, 1.2, 0x30304a]);
   boxes(F, lamps, tmat(0xffffff, null, 0.6));
   const lg = []; for (let x = 20; x < S.len + 100; x += 60) lg.push([x, CURB_H + 30, -13.5, 26, 26, 0, 0, 1, 1]);
   quads(F, lg, bmat(0xff9ad8, { map: TEX.glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.7 }));
 }
+
+// varied skyline: two facade textures, width/height/colour jitter, occasional tall accents, gaps, setbacks + rooftop kit
+function jitterC(c, rnd, amt) { _c3.set(c); const hsl = {}; _c3.getHSL(hsl); _c3.setHSL((hsl.h + (rnd() - 0.5) * amt * 0.2 + 1) % 1, clamp(hsl.s + (rnd() - 0.5) * amt, 0, 1), clamp(hsl.l + (rnd() - 0.5) * amt * 0.6, 0, 1)); return _c3.getHex(); }
+function skyline(M, S, rnd, o) {
+  const A = [], Bl = [];
+  for (let x = -170; x < S.len * 0.55 + 280;) {
+    const wd = o.w[0] + rnd() * o.w[1], accent = rnd() < (o.accent || 0.1), h = (o.h[0] + Math.pow(rnd(), 1.4) * o.h[1]) * (accent ? 1.7 : 1), z = o.z[0] - rnd() * o.z[1];
+    const b = [x + wd / 2, 0, z, wd, h, 10 + rnd() * 6, hz(jitterC(o.colors[(rnd() * o.colors.length) | 0], rnd, 0.18), S, o.haze == null ? 0.2 : o.haze), (rnd() - 0.5) * 0.25];
+    (rnd() < 0.5 ? A : Bl).push(b);
+    x += wd + (rnd() < 0.18 ? 6 + rnd() * 14 : rnd() * 3);
+  }
+  boxes(M, A, tmat(0xffffff, winTex(o.tex[0]), 0.5)); if (Bl.length) boxes(M, Bl, tmat(0xffffff, winTex(o.tex[1] || o.tex[0]), 0.5));
+  roofKit(M, A.concat(Bl), S, rnd);
+  return A.concat(Bl);
+}
+function roofKit(M, list, S, rnd) {
+  const caps = [], tanks = [];
+  for (const b of list) {
+    const [x, , z, w, h, d, c] = b;
+    if (rnd() < 0.45) { const hh = h * (0.12 + rnd() * 0.2); caps.push([x + (rnd() - 0.5) * w * 0.2, h, z, w * (0.45 + rnd() * 0.25), hh, d * 0.6, _c3.set(c).multiplyScalar(0.85).getHex()]); if (rnd() < 0.4) tanks.push([x, h + hh, z, 0.5, 5 + rnd() * 8, 0.5, 0x8a8a9a]); }
+    else if (rnd() < 0.5) tanks.push([x + (rnd() - 0.5) * w * 0.5, h, z + (rnd() - 0.5) * d * 0.4, 3 + rnd() * 2, 3 + rnd() * 2, 3 + rnd() * 2, S.night ? 0x5a5a7a : 0xb0a090]);
+  }
+  if (caps.length) boxes(M, caps, tmat(0xffffff, null, 0.5));
+  if (tanks.length) boxes(M, tanks, tmat(0xffffff, null, 0.5));
+}
+// round-canopy shade trees (fig/plane trees): trunk + three canopy blobs, instanced
+function trees(parent, list, S, haze) {
+  const tg = geo(new THREE.CylinderGeometry(0.06, 0.1, 1, 6)); tg.translate(0, 0.5, 0);
+  const cg = geo(new THREE.IcosahedronGeometry(1, 1));
+  const a = new THREE.InstancedMesh(tg, tmat(hz(0x6a4a30, S, haze), null, 0.3), list.length), b = new THREE.InstancedMesh(cg, tmat(hz(0x3a8a3a, S, haze), null, 0.9), list.length * 3);
+  list.forEach((q, i) => { const [x, y, z, h] = q; _m4.compose(_v3.set(x, y, z), _q4.identity(), _s3.set(h, h * 0.55, h)); a.setMatrixAt(i, _m4);
+    for (let k = 0; k < 3; k++) { const r = h * (0.28 + 0.08 * ((i + k) % 3)); _m4.compose(_v3.set(x + (k - 1) * h * 0.22, y + h * (0.6 + 0.08 * (k % 2)), z + (k === 1 ? 1 : 0)), _q4.identity(), _s3.set(r * 1.2, r * 0.9, r)); b.setMatrixAt(i * 3 + k, _m4); b.setColorAt(i * 3 + k, _c3.set(0xffffff).multiplyScalar(0.8 + 0.1 * k)); } });
+  a.frustumCulled = b.frustumCulled = false; parent.add(a, b);
+}
 const CITY_BUILD = [cityHonolulu, citySydney, cityLA, cityRio, cityTokyo];
-function buildCity(g, S, idx, rnd) { World.layers = []; World.spinners = []; World.cable = null; World.neon = null; skyLayer(g, S); CITY_BUILD[idx](g, S, rnd); }
+function buildCity(g, S, idx, rnd) { World.layers = []; World.spinners = []; World.cable = null; World.neon = null; World.peds = null; skyLayer(g, S); CITY_BUILD[idx](g, S, rnd); }
 function updateCity(dt, t, camX) {
   for (const L of World.layers) L.position.x = camX * L.userData.k;
   for (const s of World.spinners) s.o.rotation.z -= s.r * dt;
   if (World.cable) { const u = 0.5 + 0.5 * Math.sin(t * 0.15), a = World.cable.a, b = World.cable.b; World.cable.o.position.set(lerp(a[0], b[0], u), lerp(a[1], b[1], u) - 3, lerp(a[2], b[2], u)); }
   if (World.cloudMesh) World.cloudMesh.position.x = (t * 3) % 150;
+  if (World.peds) for (const P of World.peds) { const D = [[-24, -12, 24, 12], [24, 12, -24, -12], [-24, 12, 24, -12], [-28, -16, 28, -16]];
+    P.peds.forEach((q, i) => { const u = (q.ph + t * q.sp) % 1, [x0, z0, x1, z1] = D[q.d]; _m4.compose(_v3.set(lerp(x0, x1, u) + q.off * 0.3, Math.abs(Math.sin(t * 8 + i)) * 0.3, lerp(z0, z1, u) + q.off), _q4.identity(), _s3.set(1, 1, 1)); P.im.setMatrixAt(i, _m4); });
+    P.im.instanceMatrix.needsUpdate = true; }
   if (World.neon) World.neon.material.opacity = 0.85 + 0.15 * Math.sin(t * 9) * Math.sin(t * 2.3);
 }

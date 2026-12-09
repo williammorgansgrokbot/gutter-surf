@@ -38,3 +38,10 @@ Low side-on camera from the street: a curling gutter wave peels along a towering
 - Music: 5 themes. Honolulu=bright, Sydney=pentatonic four-on-floor, LA=driving minor, Rio=samba, Tokyo=night synth.
 - High scores: `gs_hic` (5 lists). Migrated once from `gs_hiw`/`gs_hi`: Sunny Lane→Honolulu, Downpour Ave→Sydney, Lamplight Row→Tokyo. LA and Rio start fresh. Selected city is saved as `gs_city`.
 - Tests: `tests/cities.py` (title picker + per-city gameplay + air parallax → screenshots-review/cities/), `tests/wave_streets.py` (all 5 cities).
+
+### Polish + big beaver (2026-12-08)
+- Hero scale 1.62 (about 1.45x the five-city build). The air camera tracks tighter (pulls back 0.3 per unit of height instead of 1.0). Soft contact shadow under the board that shrinks and fades in the air. Hemisphere fill light.
+- Compact HUD on landscape phones (`@media (max-height:520px)`). The SPEED bar moves under the timer so the bottom centre is free for the hero.
+- Skylines: `skyline()` (two facade textures, HSL jitter, accents, gaps, slight yaw) + `roofKit()` (setbacks, tanks, antennas).
+- Sydney fore: sandstone balustrade, heritage lamps, fig trees, plus a needle-spire accent. Fore palms set back and shorter so their crowns fit in frame. Diamond Head right of centre, sunset sun to its left.
+- Tokyo scramble crossing is real geometry: slab, kerbs, 3D zebra bars, signal poles, and an instanced crowd walking the diagonals (3 crossings in the mid layer).

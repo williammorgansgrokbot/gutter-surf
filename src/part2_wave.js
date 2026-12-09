@@ -1,5 +1,5 @@
 // ================= wave-face world: streets, the gutter wave, curb cliff, miniature props =================
-const HS = 1.12;                // hero scale: still miniature next to the curb, but the hero on screen
+const HS = 1.62;                // hero scale: the clear hero in front of the city (about 1.45x the five-city build)                // hero scale: still miniature next to the curb, but the hero on screen
 const ZT = 2.5;                 // trough distance in front of the crest line (z)
 const CURB_Z = -3.2, CURB_H = 7.0, GUT_Z = 4.7;
 const NX = 150, X_BACK = 46, X_FWD = 70;     // wave mesh columns + span around the camera focus
@@ -195,7 +195,7 @@ function buildWorld(scene, idx) {
   const rnd = mulberry(1000 + idx * 77);
   scene.fog = new THREE.Fog(S.fog, S.fogR[0] * 1.6, S.fogR[1] * 1.6);
   RIM.color.set(S.rimC);
-  g.add(new THREE.AmbientLight(S.amb, S.ambI));
+  g.add(new THREE.AmbientLight(S.amb, S.ambI * 0.75)); g.add(new THREE.HemisphereLight(S.night ? 0x8a7aff : 0xdff4ff, S.night ? 0x201040 : 0x3a6a8a, 0.45));
   const sun = new THREE.DirectionalLight(S.sunC, S.sunI); sun.position.set(-6, 14, 12); g.add(sun);
   const back = new THREE.DirectionalLight(S.rimC, 0.5); back.position.set(4, 6, -10); g.add(back);
   // the wave

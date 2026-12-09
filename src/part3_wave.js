@@ -2,7 +2,7 @@
 const G = { mode: 'loading', street: clamp(store.get('city', 0) | 0, 0, 4), p: null, t: 0, shake: 0, flashT: 0, tutor: store.get('tutw', 0), lastPop: 0, lastCall: 0, attractT: 0, introT: 0, disp: 0, res: null };
 const KEY = {}, TOUCH = { T: false };
 const PAD = { pts: new Map(), tail: null, nose: null, ang: 0, defl: false, active: false };
-let renderer, scene, camera, hero, parts, stars, trail, qScale = 1, frameAcc = 0, frameN = 0;
+let renderer, scene, camera, hero, heroShadow, parts, stars, trail, qScale = 1, frameAcc = 0, frameN = 0;
 const START_TIME = 45, EXTEND = 20, GRAV_AIR = 15, MAXSP = 17, MINSP = 2.5;
 const CALLS = [[3, 'NICE!', ''], [5, 'RADICAL!', 'pinkG'], [7, 'TUBULAR!', 'cyanG'], [10, 'TOTALLY RAD!', 'pinkG'], [14, 'GUTTER GOD!', 'greenG']];
 const DEF_HI = [['SRF', 6000], ['GTR', 4500], ['BVR', 3200], ['WAV', 2000], ['DRP', 900]];
@@ -532,8 +532,17 @@ function stepWipe(dt) {
     p.state = 'drop'; p.stateT = 0; p.respawn = true; p.dropHold = false; p.x = Math.max(p.x, World.curlX + 6); hero.scale.setScalar(HS); pop(p.lives === 1 ? 'LAST BOARD!' : 'PADDLE BACK OUT!', 'hint'); AU.sfxPlay('ui');
   }
 }
+const _sh = new THREE.Vector3();
+function placeShadow(p) {   // soft contact shadow on the face under the board (shrinks + fades with air height)
+  if (!heroShadow) return;
+  if (p.state === 'wipe' || p.state === 'drain' || !hero.visible) { heroShadow.visible = false; return; }
+  heroShadow.visible = true; let k = 1;
+  if (p.state === 'air') { const w = waveAt(p.x); facePt(w.h, 0.97, FP); k = clamp(1 - (p.y - FP.y) / 6, 0.25, 1); _sh.set(p.x, FP.y + FP.ny * 0.08, FP.z + FP.nz * 0.08); heroShadow.lookAt(_sh.x, _sh.y + FP.ny, _sh.z + FP.nz); }
+  else { _sh.set(HP.x, HP.y + HP.ny * 0.07, HP.z + HP.nz * 0.07); heroShadow.position.copy(_sh); heroShadow.lookAt(_sh.x, _sh.y + HP.ny, _sh.z + HP.nz); }
+  heroShadow.position.copy(_sh); heroShadow.scale.setScalar(HS * 0.95 * (0.5 + 0.5 * k)); heroShadow.material.opacity = 0.5 * k;
+}
 function placeHero(dt) {
-  const p = G.p; if (p.state === 'wipe' || p.state === 'drain') return;
+  const p = G.p; if (p.state === 'wipe' || p.state === 'drain') { placeShadow(p); return; }
   if (p.state === 'air') {
     hero.position.set(p.x, p.y, p.z);
     _F.set(p.vx, p.vy * 0.5, 0).normalize(); _U.set(0, 0.6, 1).normalize().lerp(new THREE.Vector3(0, 1, 0.25), clamp(p.airT * 2.5, 0, 1)).normalize();
@@ -548,6 +557,7 @@ function placeHero(dt) {
   }
   hero.scale.setScalar(HS);
   animateSurfer(hero, p, p.t, dt);
+  placeShadow(p);
 }
 
 // ---------- camera, fx ----------
@@ -556,7 +566,7 @@ function updateCamera(dt) {
   const p = G.p, hx = hero.position.x, hy = hero.position.y;
   const air = p.state === 'air' ? Math.max(0, p.y + Math.max(0, p.vy) * 0.18 - World.S.H) : 0;
   CAM.fx = damp(CAM.fx || hx, hx + 0.5, 5, dt); CAM.fy = damp(CAM.fy, air, p.state === 'air' ? 9 : 4, dt); CAM.hy = damp(CAM.hy || 2, p.state === 'air' ? World.S.H : clamp(hy, 0, 6), 3, dt);
-  const play = () => { camPos.set(CAM.fx - 1.6, 4.3 + CAM.hy * 0.2 + CAM.fy * 0.75, 10.6 + CAM.fy * 1.0); camLook.set(CAM.fx + 1.4, 4.75 + CAM.hy * 0.25 + CAM.fy * 0.9, 0); };
+  const play = () => { camPos.set(CAM.fx - 1.6, 4.3 + CAM.hy * 0.2 + CAM.fy * 0.85, 10.6 + CAM.fy * 0.3); camLook.set(CAM.fx + 1.4, 4.75 + CAM.hy * 0.25 + CAM.fy * 1.0, 0); };
   if (G.mode === 'title' || G.mode === 'results') {
     const t = G.mode === 'title' ? G.attractT : G.res.t + 4, a = Math.sin(t * 0.21);
     camPos.set(hx - 4.4 + a * 3, 3.4 + Math.sin(t * 0.33) * 0.4, 11.5 + Math.cos(t * 0.21) * 1.0); camLook.set(hx - 4.8 + a * 1.0, 6.4, -1.0);
@@ -655,6 +665,7 @@ function boot() {
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.setClearColor(0x000000, 0);
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(52, 2, 0.4, 1600);
   hero = makeHero(); scene.add(hero);
+  heroShadow = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ map: TEX.glow, color: 0x002438, transparent: true, opacity: 0.5, depthWrite: false })); heroShadow.renderOrder = 2; scene.add(heroShadow);
   parts = new Parts(700, TEX.drop, false); scene.add(parts.pts);
   stars = new Parts(220, TEX.star, true); scene.add(stars.pts);
   trail = new Trail3(40); scene.add(trail.mesh);

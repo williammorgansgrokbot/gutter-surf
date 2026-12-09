@@ -36,6 +36,27 @@ body[data-street=tokyo] #fx{background:radial-gradient(ellipse at 50% 45%,transp
 .hud{position:absolute;pointer-events:none;opacity:0;transition:opacity .25s}
 body.playing .hud{opacity:1}
 .box{background:linear-gradient(180deg,rgba(40,16,90,.86),rgba(20,8,50,.86));border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 3px var(--ink),0 0 14px rgba(63,240,255,.55),inset 0 2px 0 rgba(255,255,255,.25)}
+@media (max-height:520px){
+ .box{border-width:2px;border-radius:9px;box-shadow:0 0 0 2px var(--ink),0 0 8px rgba(63,240,255,.4);background:linear-gradient(180deg,rgba(40,16,90,.66),rgba(20,8,50,.66))}
+ #scorebox{padding:1px 8px 3px!important;min-width:104px!important}
+ #scorebox .lbl,#timebox .lbl{font-size:8px}
+ #score{font-size:20px!important}
+ #hirow{font-size:8px!important}
+ #multbar{height:3px!important}
+ #mult{font-size:15px!important;right:-14px!important;top:-8px!important;padding:0 6px!important}
+ #lives{top:calc(var(--st) + 50px)!important;gap:4px!important}
+ .log{width:17px!important;height:17px!important;border-width:2px!important}
+ #timebox{padding:1px 9px 3px!important;min-width:100px!important}
+ #time{font-size:20px!important}
+ #progbar{height:4px!important;margin-top:2px!important}
+ #progdot{width:10px!important;height:10px!important;top:-3px!important;margin-left:-5px!important;border-width:2px!important}
+ .rbtn{width:42px!important;height:42px!important;border-width:2px!important}
+ .rbtn svg{width:20px!important;height:20px!important}
+ #topright{gap:8px!important}
+ #gripwrap{bottom:auto!important;top:calc(var(--st) + 46px)!important;width:100px!important;padding:1px 6px 3px!important}
+ #gripwrap .lbl{font-size:7px}
+ #gripbar{height:5px!important}
+}
 #scorebox{left:var(--sl);top:var(--st);padding:3px 12px 5px;min-width:150px;color:#fff}
 .lbl{font-size:11px;letter-spacing:.12em;color:var(--cyan);line-height:1}
 #score{font-size:30px;line-height:1.05;letter-spacing:.02em;color:#fff;text-shadow:0 2px 0 #c01060,0 0 10px rgba(255,80,160,.8)}
